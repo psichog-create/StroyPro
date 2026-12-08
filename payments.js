@@ -236,7 +236,7 @@
 
         if (!String(data.project || "").trim()) {
 
-            alert("Сначала укажите название объекта.");
+            window.spAlert("Сначала укажите название объекта.");
 
             return false;
         }
@@ -284,7 +284,7 @@
                 ...previous
             );
 
-            alert("Не удалось сохранить оплату.");
+            window.spAlert("Не удалось сохранить оплату.");
 
             return false;
         }
@@ -565,7 +565,7 @@
 
             if (!Number.isFinite(amount) || amount <= 0) {
 
-                alert("Введите сумму оплаты больше нуля.");
+                window.spAlert("Введите сумму оплаты больше нуля.");
 
                 amountInput.focus();
 
@@ -574,7 +574,7 @@
 
             if (!dateInput.value) {
 
-                alert("Укажите дату оплаты.");
+                window.spAlert("Укажите дату оплаты.");
 
                 dateInput.focus();
 
