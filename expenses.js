@@ -916,8 +916,25 @@
     select.value = value;
   }
 
-  function openForm(kind, item = null, group = null) {
-    if (operation && !confirm("Отменить незавершённую операцию?")) return;
+  let operationConfirmPending = false;
+  async function confirmCloseOperation() {
+    if (operationConfirmPending) return false;
+    const source = operation;
+    operationConfirmPending = true;
+    try {
+      const accepted = await window.spConfirm("Введённые данные не сохранены. Закрыть форму?", {
+        title: "Незавершённая операция",
+        confirmText: "Закрыть форму",
+        cancelText: "Продолжить ввод"
+      });
+      return accepted && operation === source;
+    } finally {
+      operationConfirmPending = false;
+    }
+  }
+
+  async function openForm(kind, item = null, group = null) {
+    if (operation && !(await confirmCloseOperation())) return;
 
     closePayrollForm();
 
@@ -2183,8 +2200,8 @@
   // ВЫБОР ОБЪЕКТА
   // ==================================
 
-  $("finProject").onchange = () => {
-    if (operation && !confirm("Отменить незавершённую операцию?")) {
+  $("finProject").onchange = async () => {
+    if (operation && !(await confirmCloseOperation())) {
       $("finProject").value = selectedId;
       return;
     }
@@ -2200,8 +2217,8 @@
     renderFinance();
   };
 
-  $("finOpenEstimate").onclick = () => {
-    if (operation && !confirm("Отменить незавершённую операцию?")) return;
+  $("finOpenEstimate").onclick = async () => {
+    if (operation && !(await confirmCloseOperation())) return;
 
     cancelForm();
     closePayrollForm();
@@ -2217,9 +2234,11 @@
 
   showScreen = function (id) {
     if (id !== "finance" && !$("finance").hidden && operation) {
-      if (!confirm("Отменить незавершённую операцию?")) return;
-
-      cancelForm();
+      return confirmCloseOperation().then(accepted => {
+        if (!accepted) return;
+        cancelForm();
+        showScreen(id);
+      });
     }
 
     if (id !== "finance") closePayrollForm();
