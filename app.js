@@ -300,7 +300,7 @@ function saveEstimate() {
     const data = collect();
 
     if (!data.project.trim()) {
-        alert("Введите название объекта.");
+        window.spAlert("Введите название объекта.");
         $("project").focus();
         return;
     }
@@ -472,7 +472,7 @@ function savePrice() {
     const name = $("priceName").value.trim();
 
     if (!name || $("priceValue").value === "") {
-        alert("Введите название и цену работы.");
+        window.spAlert("Введите название и цену работы.");
         return;
     }
 
@@ -580,7 +580,7 @@ function addFromPrice() {
     );
 
     if (!item) {
-        alert("Выберите работу из прайс-листа.");
+        window.spAlert("Выберите работу из прайс-листа.");
         return;
     }
 
@@ -630,7 +630,7 @@ function printClient() {
     const advance = num(data.advance);
 
     if (!data.project.trim()) {
-        alert("Введите название объекта.");
+        window.spAlert("Введите название объекта.");
         return;
     }
 
@@ -646,7 +646,7 @@ function printClient() {
     const page = window.open("", "_blank");
 
     if (!page) {
-        alert("Разрешите всплывающие окна.");
+        window.spAlert("Разрешите всплывающие окна.");
         return;
     }
 
