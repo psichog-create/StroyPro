@@ -10,18 +10,40 @@ let currentId = null;
 let currentPriceId = null;
 let dirty = false;
 
+const storageSnapshots = new Map();
+const storageFailures = new Set();
+
 function read(key, fallback) {
     try {
         const value = localStorage.getItem(key);
-        return value === null ? fallback : JSON.parse(value);
+        const parsed = value === null ? fallback : JSON.parse(value);
+        if (value !== null && (
+            ((key === "stroypro_history" || key === "stroypro_prices") && !Array.isArray(parsed)) ||
+            (key === "stroypro_catalog_rates" && (!parsed || typeof parsed !== "object" || Array.isArray(parsed)))
+        )) throw new Error("Invalid storage");
+        storageSnapshots.set(key, value);
+        return parsed;
     } catch {
+        storageFailures.add(key);
+        alert("Не удалось прочитать сохранённые данные (" + key + "). Запись заблокирована до восстановления данных.");
         return fallback;
     }
 }
 
 function write(key, value) {
     try {
-        localStorage.setItem(key, JSON.stringify(value));
+        if (storageFailures.has(key)) {
+            alert("Сохранение заблокировано: исходные данные не удалось прочитать.");
+            return false;
+        }
+        const current = localStorage.getItem(key);
+        if (storageSnapshots.has(key) && current !== storageSnapshots.get(key)) {
+            alert("Данные изменились в другой вкладке. Сохранение отменено. Проверьте изменения перед обновлением страницы.");
+            return false;
+        }
+        const serialized = JSON.stringify(value);
+        localStorage.setItem(key, serialized);
+        storageSnapshots.set(key, serialized);
         return true;
     } catch {
         alert("Ошибка сохранения. Проверьте настройки браузера.");
@@ -126,7 +148,6 @@ function updateHome() {
     $("count").textContent = estimates.length;
 
     const debt = estimates.reduce((sum, item) => {
-        if (item.status === "Оплачен") return sum;
 
         return sum + Math.max(
             0, totalOf(item) - num(item.advance)
