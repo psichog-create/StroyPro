@@ -1198,13 +1198,12 @@
 
         button(
           "Удалить",
-          () => {
+          async () => {
             if (!canOperate()) return;
-
-            if (
-              !confirm("Удалить операцию на сумму " + money(entry.value) + "?")
-            )
-              return;
+            if (!(await window.spConfirm("Удалить операцию на сумму " + money(entry.value) + "?", {
+              title: "Удаление операции", confirmText: "Удалить", danger: true
+            }))) return;
+            if (selectedProject() !== data) return;
 
             changeProject((next) => {
               if (next.id !== data.id) return false;
@@ -1513,15 +1512,13 @@
 
   $("finPayWorker").onclick = () => openWorkerForm();
 
-  function archiveWorker(id) {
+  async function archiveWorker(id) {
     if (!canOperate()) return;
-
-    if (
-      !confirm(
-        "Убрать рабочего из бригады? " + "Все начисления и выплаты сохранятся.",
-      )
-    )
-      return;
+    const source = selectedProject();
+    if (!(await window.spConfirm("Убрать рабочего из бригады? Все начисления и выплаты сохранятся.", {
+      title: "Архивация рабочего", confirmText: "Убрать", danger: true
+    }))) return;
+    if (selectedProject() !== source) return;
 
     changeProject(
       (data) => {
