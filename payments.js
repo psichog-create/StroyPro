@@ -413,11 +413,12 @@
 
         // Удаление платежа
 
-        buttons[1].onclick = () => {
-
-            if (!confirm(
-                "Удалить сохранённую оплату?"
-            )) return;
+        buttons[1].onclick = async () => {
+            const projectId = currentId;
+            if (!(await window.spConfirm("Удалить сохранённую оплату?", {
+                title: "Удаление оплаты", confirmText: "Удалить", danger: true
+            }))) return;
+            if (currentId !== projectId || !payments.includes(payment)) return;
 
             const previous = payments.slice();
 
