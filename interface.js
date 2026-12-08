@@ -479,7 +479,7 @@ function renderMaterialCatalog() {
             card.querySelector("button").onclick = () => {
                 if (input.value === "") {
                     input.focus();
-                    alert("Укажите цену материала.");
+                    window.spAlert("Укажите цену материала.");
                     return;
                 }
 
