@@ -1570,7 +1570,9 @@
   function toggleDay(workerId, start, day, projectId) {
     if (shiftDate(start, day) > localDate()) return;
 
-    changeProject(
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+    const saved = changeProject(
       (data) => {
         if (data.id !== projectId) return false;
 
@@ -1621,6 +1623,9 @@
       "",
       true,
     );
+    if (saved) {
+      window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+    }
   }
 
   // ==================================
