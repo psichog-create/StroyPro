@@ -1,0 +1,718 @@
+
+const $ = id => document.getElementById(id);
+
+const fields = [
+    "project", "client", "materials",
+    "workers", "other", "advance"
+];
+
+let currentId = null;
+let currentPriceId = null;
+let dirty = false;
+
+function read(key, fallback) {
+    try {
+        const value = localStorage.getItem(key);
+        return value === null ? fallback : JSON.parse(value);
+    } catch {
+        return fallback;
+    }
+}
+
+function write(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+    } catch {
+        alert("Ошибка сохранения. Проверьте настройки браузера.");
+        return false;
+    }
+}
+
+function uid() {
+    return Date.now().toString(36) +
+        Math.random().toString(36).slice(2);
+}
+
+function today() {
+    return new Date().toLocaleDateString("ru-RU");
+}
+
+function num(value) {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.max(0, n) : 0;
+}
+
+function money(value) {
+    return value.toLocaleString("ru-RU", {
+        style: "currency",
+        currency: "RUB",
+        maximumFractionDigits: 2
+    });
+}
+
+function fmt(value) {
+    return value.toLocaleString("ru-RU", {
+        maximumFractionDigits: 3
+    });
+}
+
+function escapeText(value) {
+    return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+}
+
+function notify(text) {
+    $("status").textContent = text;
+}
+
+let estimates = read("stroypro_history", null);
+
+if (!Array.isArray(estimates)) {
+    const old = read("stroypro", null);
+    estimates = [];
+
+    if (old && Array.isArray(old.works)) {
+        estimates.push({
+            ...old,
+            id: uid(),
+            date: today(),
+            status: "Новый"
+        });
+        write("stroypro_history", estimates);
+    }
+}
+
+estimates = estimates.filter(
+    item => item && Array.isArray(item.works)
+);
+
+let prices = read("stroypro_prices", []);
+
+if (!Array.isArray(prices)) prices = [];
+
+function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(screen => {
+        screen.hidden = screen.id !== id;
+    });
+
+    document.querySelectorAll("nav button").forEach(button => {
+        button.classList.toggle(
+            "active",
+            button.dataset.tab === id
+        );
+    });
+
+    if (id === "history") renderHistory();
+    if (id === "prices") renderPrices();
+    if (id === "home") updateHome();
+    if (id === "editor") updatePriceSelect();
+
+    notify("");
+    window.scrollTo(0, 0);
+}
+
+function totalOf(data) {
+    return data.works.reduce((sum, work) => {
+        return sum + num(work.quantity) * num(work.price);
+    }, 0);
+}
+
+function updateHome() {
+    $("count").textContent = estimates.length;
+
+    const debt = estimates.reduce((sum, item) => {
+        if (item.status === "Оплачен") return sum;
+
+        return sum + Math.max(
+            0, totalOf(item) - num(item.advance)
+        );
+    }, 0);
+
+    $("debt").textContent = money(debt);
+}
+
+function addWork(data = {}) {
+    const row = document.createElement("div");
+    row.className = "work";
+
+    row.innerHTML = `
+        <label>Наименование работы</label>
+        <input class="name" placeholder="Название работы">
+
+        <div class="work-grid">
+            <div>
+                <label>Объём</label>
+                <input class="quantity" type="number"
+                    min="0" step="any">
+            </div>
+
+            <div>
+                <label>Ед. изм.</label>
+                <select class="unit">
+                    <option>м²</option>
+                    <option>м³</option>
+                    <option>м</option>
+                    <option>шт.</option>
+                    <option>час</option>
+                    <option>услуга</option>
+                </select>
+            </div>
+
+            <div>
+                <label>Цена, ₽</label>
+                <input class="price" type="number"
+                    min="0" step="any">
+            </div>
+        </div>
+
+        <div class="work-bottom">
+            <strong class="sum">0 ₽</strong>
+            <button class="danger">Удалить</button>
+        </div>
+    `;
+
+    row.querySelector(".name").value = data.name ?? "";
+    row.querySelector(".quantity").value = data.quantity ?? 1;
+    row.querySelector(".unit").value = data.unit ?? "м²";
+    row.querySelector(".price").value = data.price ?? 0;
+
+    row.querySelector("button").onclick = () => {
+        row.remove();
+        dirty = true;
+        calculate();
+    };
+
+    $("works").appendChild(row);
+    dirty = true;
+    calculate();
+}
+
+
+function collect() {
+    const data = {};
+
+    fields.forEach(id => {
+        data[id] = $(id).value;
+    });
+
+    data.id = currentId || uid();
+    data.date = today();
+    data.status = $("orderStatus").value;
+
+    data.works = Array.from(
+        $("works").querySelectorAll(".work")
+    ).map(row => ({
+        name: row.querySelector(".name").value,
+        quantity: num(row.querySelector(".quantity").value),
+        unit: row.querySelector(".unit").value,
+        price: num(row.querySelector(".price").value),
+        sectionId: row.dataset.sectionId || ""
+    }));
+
+    return data;
+}
+
+
+function calculate() {
+    const data = collect();
+
+    document.querySelectorAll(".work").forEach(row => {
+        const quantity = num(row.querySelector(".quantity").value);
+        const price = num(row.querySelector(".price").value);
+
+        row.querySelector(".sum").textContent =
+            money(quantity * price);
+    });
+
+    const total = totalOf(data);
+
+    const expenses =
+        num(data.materials) +
+        num(data.workers) +
+        num(data.other);
+
+    const profit = total - expenses;
+
+    $("total").textContent = money(total);
+    $("expenses").textContent = money(expenses);
+    $("balance").textContent = money(total - num(data.advance));
+    $("profit").textContent = money(profit);
+
+    $("profit").style.color =
+        profit < 0 ? "#ff5555" : "#45d483";
+}
+
+function canLeave() {
+    return !dirty ||
+        confirm("Есть несохранённые изменения. Продолжить?");
+}
+
+function clearEditor() {
+    currentId = null;
+
+    fields.forEach(id => {
+        $(id).value =
+            ["project", "client"].includes(id) ? "" : "0";
+    });
+
+    $("orderStatus").value = "Новый";
+    $("editorTitle").textContent = "Новая смета";
+    $("works").innerHTML = "";
+
+    addWork();
+    dirty = false;
+}
+
+function newEstimate() {
+    if (!canLeave()) return;
+
+    clearEditor();
+    showScreen("editor");
+}
+
+function saveEstimate() {
+    const data = collect();
+
+    if (!data.project.trim()) {
+        alert("Введите название объекта.");
+        $("project").focus();
+        return;
+    }
+
+    const index = estimates.findIndex(
+        item => item.id === data.id
+    );
+
+    const next = [...estimates];
+
+    if (index >= 0) {
+        next[index] = data;
+    } else {
+        next.unshift(data);
+    }
+
+    if (!write("stroypro_history", next)) return;
+
+    estimates = next;
+    currentId = data.id;
+    dirty = false;
+
+    $("editorTitle").textContent = "Редактирование сметы";
+
+    showScreen("history");
+    notify("Смета успешно сохранена!");
+}
+
+function makeButton(text, action, className = "") {
+    const button = document.createElement("button");
+
+    button.textContent = text;
+    button.className = className;
+    button.onclick = action;
+
+    return button;
+}
+
+function renderHistory() {
+    const list = $("historyList");
+    const query = $("search").value.toLowerCase();
+
+    list.innerHTML = "";
+
+    const filtered = estimates.filter(item => {
+        return `${item.project} ${item.client}`
+            .toLowerCase().includes(query);
+    });
+
+    if (!filtered.length) {
+        list.textContent = "Сметы не найдены.";
+        return;
+    }
+
+    filtered.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "history-item";
+
+        card.innerHTML = `
+            <span class="order-status">
+                ${escapeText(item.status || "Новый")}
+            </span>
+            <h3>${escapeText(item.project)}</h3>
+            <p>Клиент: ${escapeText(item.client || "Не указан")}</p>
+            <p>${escapeText(item.date)}</p>
+            <div class="history-price">
+                ${money(totalOf(item))}
+            </div>
+        `;
+
+        const buttons = document.createElement("div");
+        buttons.className = "history-buttons";
+
+        buttons.append(
+            makeButton("Открыть", () => openEstimate(item.id)),
+            makeButton("Копировать", () => duplicateEstimate(item.id), "secondary"),
+            makeButton("Удалить", () => deleteEstimate(item.id), "danger")
+        );
+
+        card.appendChild(buttons);
+        list.appendChild(card);
+    });
+}
+
+function loadEditor(data) {
+    currentId = data.id;
+
+    fields.forEach(id => {
+        $(id).value = data[id] ?? "";
+    });
+
+    $("orderStatus").value = data.status || "Новый";
+    $("works").innerHTML = "";
+
+    data.works.forEach(work => addWork(work));
+
+    $("editorTitle").textContent = "Редактирование сметы";
+
+    calculate();
+    dirty = false;
+
+    showScreen("editor");
+}
+
+function openEstimate(id) {
+    if (!canLeave()) return;
+
+    const item = estimates.find(data => data.id === id);
+
+    if (item) loadEditor(item);
+}
+
+function duplicateEstimate(id) {
+    if (!canLeave()) return;
+
+    const item = estimates.find(data => data.id === id);
+
+    if (!item) return;
+
+    const copy = {
+        ...JSON.parse(JSON.stringify(item)),
+        id: uid(),
+        project: item.project + " — копия",
+        status: "Новый",
+        advance: 0,
+        payments: [],
+        expenseGroups: [],
+        internalExpenses: [],
+        weeklyReports: [],
+        payroll: [],
+        crew: [],
+        materials: 0,
+        workers: 0,
+        other: 0,
+        date: today()
+    };
+
+    const next = [copy, ...estimates];
+
+    if (!write("stroypro_history", next)) return;
+
+    estimates = next;
+    loadEditor(copy);
+}
+
+function deleteEstimate(id) {
+    if (!confirm("Удалить эту смету?")) return;
+
+    const next = estimates.filter(item => item.id !== id);
+
+    if (!write("stroypro_history", next)) return;
+
+    estimates = next;
+
+    if (currentId === id) clearEditor();
+
+    renderHistory();
+}
+
+function savePrice() {
+    const name = $("priceName").value.trim();
+
+    if (!name || $("priceValue").value === "") {
+        alert("Введите название и цену работы.");
+        return;
+    }
+
+    const item = {
+        id: currentPriceId || uid(),
+        name,
+        unit: $("priceUnit").value,
+        price: num($("priceValue").value)
+    };
+
+    const next = prices.filter(p => p.id !== item.id);
+    next.push(item);
+
+    if (!write("stroypro_prices", next)) return;
+
+    prices = next;
+    currentPriceId = null;
+
+    $("priceName").value = "";
+    $("priceValue").value = "";
+
+    renderPrices();
+    notify("Расценка сохранена!");
+}
+
+function renderPrices() {
+    const list = $("priceList");
+    list.innerHTML = "";
+
+    if (!prices.length) {
+        list.textContent = "Добавьте свою первую расценку.";
+    }
+
+    prices.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "history-item";
+
+        card.innerHTML = `
+            <h3>${escapeText(item.name)}</h3>
+            <div class="history-price">
+                ${money(item.price)} / ${escapeText(item.unit)}
+            </div>
+        `;
+
+        const buttons = document.createElement("div");
+        buttons.className = "history-buttons";
+
+        buttons.append(
+            makeButton("Изменить", () => {
+                currentPriceId = item.id;
+                $("priceName").value = item.name;
+                $("priceUnit").value = item.unit;
+                $("priceValue").value = item.price;
+                window.scrollTo(0, 0);
+            }),
+            makeButton("Удалить", () => {
+                if (!confirm("Удалить расценку?")) return;
+
+                const next = prices.filter(p => p.id !== item.id);
+
+                if (write("stroypro_prices", next)) {
+                    prices = next;
+
+                    if (currentPriceId === item.id) {
+                        currentPriceId = null;
+                        $("priceName").value = "";
+                        $("priceValue").value = "";
+                    }
+
+                    renderPrices();
+                }
+            }, "danger")
+        );
+
+        card.appendChild(buttons);
+        list.appendChild(card);
+    });
+
+    updatePriceSelect();
+}
+
+function updatePriceSelect() {
+    const select = $("priceSelect");
+    select.innerHTML = "";
+
+    select.add(new Option("Выберите работу", ""));
+
+    prices.forEach(item => {
+        select.add(new Option(
+            item.name + " — " + money(item.price),
+            item.id
+        ));
+    });
+}
+
+function addFromPrice() {
+    const item = prices.find(
+        p => p.id === $("priceSelect").value
+    );
+
+    if (!item) {
+        alert("Выберите работу из прайс-листа.");
+        return;
+    }
+
+    addWork({
+        name: item.name,
+        quantity: 1,
+        unit: item.unit,
+        price: item.price
+    });
+}
+
+function calcArea() {
+    const area = num($("area").value);
+    const reserve = num($("reserve").value);
+    const price = num($("materialPrice").value);
+
+    const result = area * (1 + reserve / 100);
+
+    $("areaResult").textContent =
+        "Необходимо: " + fmt(result) + " м². " +
+        "Стоимость: " + money(result * price);
+}
+
+function calcPaint() {
+    const result =
+        num($("wallArea").value) *
+        num($("paintRate").value) *
+        num($("paintLayers").value);
+
+    $("paintResult").textContent =
+        "Необходимо краски: " + fmt(result) + " л.";
+}
+
+function calcConcrete() {
+    const result =
+        num($("length").value) *
+        num($("width").value) *
+        num($("depth").value) / 100;
+
+    $("concreteResult").textContent =
+        "Объём смеси: " + fmt(result) + " м³.";
+}
+
+function printClient() {
+    const data = collect();
+    const total = totalOf(data);
+    const advance = num(data.advance);
+
+    if (!data.project.trim()) {
+        alert("Введите название объекта.");
+        return;
+    }
+
+    const rows = data.works.map(work => `
+        <tr>
+            <td>${escapeText(work.name)}</td>
+            <td>${fmt(work.quantity)} ${escapeText(work.unit)}</td>
+            <td>${money(work.price)}</td>
+            <td>${money(work.quantity * work.price)}</td>
+        </tr>
+    `).join("");
+
+    const page = window.open("", "_blank");
+
+    if (!page) {
+        alert("Разрешите всплывающие окна.");
+        return;
+    }
+
+    page.document.write(`
+        <!DOCTYPE html>
+        <html lang="ru">
+        <head>
+            <meta charset="UTF-8">
+            <title>Смета СтройПро</title>
+            <style>
+                body {
+                    font-family: Arial, sans-serif;
+                    padding: 25px;
+                    color: #222;
+                }
+
+                h1 { color: #e87900; }
+
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin: 25px 0;
+                }
+
+                th, td {
+                    border: 1px solid #ccc;
+                    padding: 10px;
+                    text-align: left;
+                }
+
+                th { background: #eee; }
+
+                tr { break-inside: avoid; }
+
+                .total {
+                    text-align: right;
+                    font-size: 18px;
+                }
+
+                @media print {
+                    button { display: none; }
+                }
+            </style>
+        </head>
+        <body>
+            <h1><img src="${escapeText(new URL('logo-print.png', document.baseURI).href)}" alt="СтройПро" style="display:block;width:190px;height:auto;max-width:100%;"></h1>
+            <h2>Смета на выполнение работ</h2>
+
+            <p>Объект: ${escapeText(data.project)}</p>
+            <p>Заказчик: ${escapeText(data.client)}</p>
+            <p>Дата: ${escapeText(data.date)}</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Работа</th>
+                        <th>Объём</th>
+                        <th>Цена</th>
+                        <th>Сумма</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>
+
+            <div class="total">
+                <p>Итого: <b>${money(total)}</b></p>
+                <p>Аванс: ${money(advance)}</p>
+                <p>К оплате: <b>${money(Math.max(0, total - advance))}</b></p>
+                ${advance > total
+                    ? `<p>Переплата: ${money(advance - total)}</p>`
+                    : ""}
+            </div>
+
+            <button onclick="window.print()">
+                Печать / Сохранить PDF
+            </button>
+        </body>
+        </html>
+    `);
+
+    page.document.close();
+    page.focus();
+}
+
+$("editor").addEventListener("input", () => {
+    dirty = true;
+    calculate();
+});
+
+$("editor").addEventListener("change", () => {
+    dirty = true;
+    calculate();
+});
+
+window.addEventListener("beforeunload", event => {
+    if (dirty) {
+        event.preventDefault();
+        event.returnValue = "";
+    }
+});
+
+clearEditor();
+renderPrices();
+showScreen("home");

@@ -1,0 +1,271 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>СтройПро 0.3</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="icon.png">
+    <link rel="apple-touch-icon" href="icon.png">
+</head>
+<body>
+
+<header>
+    <h1 class="brand-heading"><img src="logo.webp" alt="СтройПро" width="850" height="430"></h1>
+    <small>Рабочий кабинет мастера</small>
+</header>
+
+<main>
+
+    <section id="home" class="screen">
+        <h2>Главная</h2>
+
+        <div class="stats">
+            <div class="panel">
+                <small>Всего смет</small>
+                <h2 id="count">0</h2>
+            </div>
+            <div class="panel">
+                <small>Ожидается оплата</small>
+                <h2 id="debt">0 ₽</h2>
+            </div>
+        </div>
+
+        <button onclick="newEstimate()">
+            ＋ Создать смету
+        </button>
+
+        <button class="tile" onclick="showScreen('history')">
+            📁 Мои сметы
+        </button>
+
+        <button class="tile" onclick="showScreen('prices')">
+            📋 Мой прайс-лист
+        </button>
+
+        <button class="tile" onclick="showScreen('calc')">
+            📐 Калькуляторы материалов
+        </button>
+    </section>
+
+    <section id="editor" class="screen" hidden>
+
+        <h2 id="editorTitle">Новая смета</h2>
+
+        <div class="panel">
+            <label>Название объекта</label>
+            <input id="project" placeholder="Ремонт квартиры">
+
+            <label>Заказчик</label>
+            <input id="client" placeholder="Имя клиента">
+
+            <label>Статус</label>
+            <select id="orderStatus">
+                <option>Новый</option>
+                <option>В работе</option>
+                <option>Завершён</option>
+                <option>Оплачен</option>
+            </select>
+        </div>
+
+        <div class="panel">
+            <h3>Перечень работ</h3>
+
+            <div id="works"></div>
+
+            <button onclick="addWork()">
+                ＋ Добавить работу
+            </button>
+
+            <label>Добавить из прайс-листа</label>
+            <select id="priceSelect"></select>
+
+            <button class="secondary" onclick="addFromPrice()">
+                Добавить выбранную работу
+            </button>
+        </div>
+
+        <details class="panel">
+            <summary>Внутренние расходы мастера</summary>
+
+            <label>Материалы, ₽</label>
+            <input id="materials" type="number" min="0" value="0">
+
+            <label>Оплата рабочим, ₽</label>
+            <input id="workers" type="number" min="0" value="0">
+
+            <label>Прочие расходы, ₽</label>
+            <input id="other" type="number" min="0" value="0">
+        </details>
+
+        <div class="panel">
+            <label>Полученный аванс, ₽</label>
+            <input id="advance" type="number" min="0" value="0">
+
+            <div class="result">
+                <span>Стоимость заказа</span>
+                <strong id="total">0 ₽</strong>
+            </div>
+
+            <div class="result">
+                <span>Расходы</span>
+                <strong id="expenses">0 ₽</strong>
+            </div>
+
+            <div class="result">
+                <span>Остаток оплаты</span>
+                <strong id="balance">0 ₽</strong>
+            </div>
+
+            <div class="result">
+                <span>Прибыль до налогов</span>
+                <strong id="profit">0 ₽</strong>
+            </div>
+        </div>
+
+        <button onclick="saveEstimate()">
+            Сохранить смету
+        </button>
+
+        <button class="secondary" onclick="printClient()">
+            PDF для заказчика
+        </button>
+
+    </section>
+
+    <section id="history" class="screen" hidden>
+        <h2>Мои сметы</h2>
+
+        <button onclick="newEstimate()">
+            ＋ Новая смета
+        </button>
+
+        <input id="search"
+            placeholder="Поиск клиента или объекта"
+            oninput="renderHistory()">
+
+        <div id="historyList"></div>
+    </section>
+
+    <section id="prices" class="screen" hidden>
+        <h2>Мой прайс-лист</h2>
+
+        <div class="panel">
+            <label>Название работы</label>
+            <input id="priceName" placeholder="Укладка плитки">
+
+            <label>Единица измерения</label>
+            <select id="priceUnit">
+                <option>м²</option>
+                <option>м³</option>
+                <option>м</option>
+                <option>шт.</option>
+                <option>час</option>
+                <option>услуга</option>
+            </select>
+
+            <label>Цена, ₽</label>
+            <input id="priceValue" type="number" min="0">
+
+            <button onclick="savePrice()">
+                Сохранить расценку
+            </button>
+        </div>
+
+        <div id="priceList"></div>
+    </section>
+
+    <section id="calc" class="screen" hidden>
+        <h2>Калькуляторы</h2>
+
+        <div class="panel">
+            <h3>Плитка и ламинат</h3>
+
+            <label>Площадь помещения, м²</label>
+            <input id="area" type="number" min="0" value="20">
+
+            <label>Запас, %</label>
+            <input id="reserve" type="number" min="0" value="10">
+
+            <label>Цена материала за м², ₽</label>
+            <input id="materialPrice" type="number" min="0" value="1000">
+
+            <button onclick="calcArea()">Рассчитать</button>
+
+            <p id="areaResult"></p>
+        </div>
+
+        <div class="panel">
+            <h3>Краска</h3>
+
+            <label>Площадь стен, м²</label>
+            <input id="wallArea" type="number" min="0" value="50">
+
+            <label>Расход краски, л/м² на слой</label>
+            <input id="paintRate" type="number" min="0" step="0.01" value="0.15">
+
+            <label>Количество слоёв</label>
+            <input id="paintLayers" type="number" min="1" value="2">
+
+            <button onclick="calcPaint()">Рассчитать</button>
+
+            <p id="paintResult"></p>
+        </div>
+
+        <div class="panel">
+            <h3>Бетон и стяжка</h3>
+
+            <label>Длина, м</label>
+            <input id="length" type="number" min="0" value="5">
+
+            <label>Ширина, м</label>
+            <input id="width" type="number" min="0" value="4">
+
+            <label>Толщина, см</label>
+            <input id="depth" type="number" min="0" value="5">
+
+            <button onclick="calcConcrete()">Рассчитать</button>
+
+            <p id="concreteResult"></p>
+        </div>
+    </section>
+
+    <p id="status" role="status"></p>
+
+</main>
+
+<nav>
+    <button data-tab="home" onclick="showScreen('home')">
+        <b>⌂</b>Главная
+    </button>
+
+    <button data-tab="editor" onclick="showScreen('editor')">
+        <b>＋</b>Создать
+    </button>
+
+    <button data-tab="history" onclick="showScreen('history')">
+        <b>▤</b>Сметы
+    </button>
+
+    <button data-tab="prices" onclick="showScreen('prices')">
+        <b>₽</b>Прайс
+    </button>
+
+    <button data-tab="calc" onclick="showScreen('calc')">
+        <b>▦</b>Расчёт
+    </button>
+</nav>
+
+<script src="app.js"></script>
+<script src="catalog.js"></script>
+<script src="upgrade.js"></script>
+<script src="interface.js"></script>
+<script src="sections.js"></script>
+<script src="expenses.js"></script>
+<script src="payments.js"></script>
+<script src="purchase.js"></script>
+<script src="modal.js"></script>
+
+</body>
+</html>
