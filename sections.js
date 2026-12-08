@@ -714,7 +714,14 @@
 
         active = "";
 
-        originalLoad(data);
+        // During row hydration defer calculations until all sections are restored.
+        const liveCalculate = calculate;
+        calculate = function () {};
+        try {
+            originalLoad(data);
+        } finally {
+            calculate = liveCalculate;
+        }
 
         // Восстанавливаем подразделы работ
 
