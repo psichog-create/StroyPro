@@ -1588,13 +1588,10 @@ $("backupFile").onchange = async event => {
             throw new Error("Неверные расценки");
         }
 
-        if (!confirm(
-
-            "Восстановить данные? " +
-
-            "Текущие сметы и расценки будут заменены."
-
-        )) return;
+        if (!(await window.spConfirm(
+            "Восстановить данные? Текущие сметы и расценки будут заменены.",
+            { title: "Восстановление данных", confirmText: "Восстановить", danger: true }
+        ))) return;
 
         if (!canLeave()) return;
 
