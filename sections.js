@@ -484,11 +484,11 @@
             remove.className = "danger";
             remove.textContent = "Удалить";
 
-            remove.onclick = () => {
-
-                if (!confirm(
-                    "Удалить подраздел и все его позиции?"
-                )) return;
+            remove.onclick = async () => {
+                if (!(await window.spConfirm("Удалить подраздел и все его позиции?", {
+                    title: "Удаление подраздела", confirmText: "Удалить", danger: true
+                }))) return;
+                if (!sections.includes(section)) return;
 
                 allRows().forEach(row => {
 
