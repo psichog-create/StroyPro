@@ -446,8 +446,16 @@ function duplicateEstimate(id) {
     loadEditor(copy);
 }
 
-function deleteEstimate(id) {
-    if (!confirm("Удалить эту смету?")) return;
+async function deleteEstimate(id) {
+    const item = estimates.find(entry => entry.id === id);
+    if (!item) return;
+    if (!(await window.spConfirm("Удалить смету «" + item.project + "»?", {
+        title: "Удаление сметы",
+        confirmText: "Удалить",
+        cancelText: "Отмена",
+        danger: true
+    }))) return;
+    if (estimates.find(entry => entry.id === id) !== item) return;
 
     const next = estimates.filter(item => item.id !== id);
 
@@ -520,8 +528,14 @@ function renderPrices() {
                 $("priceValue").value = item.price;
                 window.scrollTo(0, 0);
             }),
-            makeButton("Удалить", () => {
-                if (!confirm("Удалить расценку?")) return;
+            makeButton("Удалить", async () => {
+                if (!(await window.spConfirm("Удалить расценку «" + item.name + "»?", {
+                    title: "Удаление расценки",
+                    confirmText: "Удалить",
+                    cancelText: "Отмена",
+                    danger: true
+                }))) return;
+                if (prices.find(p => p.id === item.id) !== item) return;
 
                 const next = prices.filter(p => p.id !== item.id);
 
