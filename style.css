@@ -566,3 +566,38 @@ main {
 #home .home-stat-note, #homeDebtCount {
     font-size: 12px; font-weight: 400; line-height: 1.3; margin: 0;
 }
+
+#calc [hidden] { display: none !important; }
+.calc-menu { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.calc-tile { background: #222; color: #fff; border: 1px solid #444; text-align: left; min-height: 100px; margin: 0; padding: 14px; }
+.calc-tile strong { display: block; color: var(--orange); font-size: 16px; }
+.calc-tile small { display: block; margin-top: 8px; font-weight: normal; line-height: 1.4; }
+.calc-output { margin-top: 18px; padding: 10px 12px; background: #191919; border-radius: 10px; }
+.calc-output strong { color: var(--orange); }
+.calc-actions { margin-top: 12px; }
+
+
+/* Visually join the expanded debt card and its full-width list. */
+#home.home-debt-expanded .home-debt-card {
+    position: relative;
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-color: #222222;
+    margin-bottom: 0;
+    z-index: 1;
+}
+#home.home-debt-expanded .stats { margin-bottom: 0; }
+#home.home-debt-expanded .home-debt-list {
+    position: relative;
+    margin-top: 0;
+    border-top-right-radius: 0;
+}
+#home.home-debt-expanded .home-debt-card::after {
+    content: "";
+    position: absolute;
+    left: -1px; right: -1px; bottom: -2px;
+    height: 3px; background: #222222;
+    border-left: 1px solid #383838;
+    border-right: 1px solid #383838;
+    pointer-events: none;
+}

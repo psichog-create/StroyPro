@@ -2253,6 +2253,7 @@
   debtToggle.onclick = () => {
     debtList.hidden = !debtList.hidden;
     debtToggle.setAttribute("aria-expanded", String(!debtList.hidden));
+    $("home").classList.toggle("home-debt-expanded", !debtList.hidden);
   };
 
   function homeDebtMoney(value) {
