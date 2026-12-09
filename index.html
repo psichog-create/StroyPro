@@ -27,11 +27,15 @@
                 <small>Всего смет</small>
                 <h2 id="count">0</h2>
             </div>
-            <div class="panel">
-                <small>Ожидается оплата</small>
-                <h2 id="debt">0 ₽</h2>
+            <div class="panel home-debt-card">
+                <button type="button" id="homeDebtToggle" aria-expanded="false" aria-controls="homeDebtList">
+                    <small>Ожидается оплата <span aria-hidden="true">⌄</span></small>
+                    <strong id="debt">0 ₽</strong>
+                    <small id="homeDebtCount"></small>
+                </button>
             </div>
         </div>
+        <div id="homeDebtList" class="panel home-debt-list" hidden></div>
 
 
         <div class="panel home-finance">
