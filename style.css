@@ -575,3 +575,29 @@ main {
 .calc-output { margin-top: 18px; padding: 10px 12px; background: #191919; border-radius: 10px; }
 .calc-output strong { color: var(--orange); }
 .calc-actions { margin-top: 12px; }
+
+
+/* Visually join the expanded debt card and its full-width list. */
+#home.home-debt-expanded .home-debt-card {
+    position: relative;
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-color: #222222;
+    margin-bottom: 0;
+    z-index: 1;
+}
+#home.home-debt-expanded .stats { margin-bottom: 0; }
+#home.home-debt-expanded .home-debt-list {
+    position: relative;
+    margin-top: 0;
+    border-top-right-radius: 0;
+}
+#home.home-debt-expanded .home-debt-card::after {
+    content: "";
+    position: absolute;
+    left: -1px; right: -1px; bottom: -2px;
+    height: 3px; background: #222222;
+    border-left: 1px solid #383838;
+    border-right: 1px solid #383838;
+    pointer-events: none;
+}
