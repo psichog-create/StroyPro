@@ -1391,14 +1391,14 @@ printClient = function() {
 // РЕЗЕРВНОЕ КОПИРОВАНИЕ
 // ========================================
 
-const backupPanel = document.createElement("div");
+const backupPanel = document.createElement("details");
 
-backupPanel.className = "panel";
+backupPanel.className = "panel home-backup";
 
 backupPanel.style.marginTop = "20px";
 
 backupPanel.innerHTML = `
-    <h3>Резервное копирование</h3>
+    <summary>Резервное копирование</summary>
 
     <p class="upgrade-note">
 
