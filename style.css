@@ -440,3 +440,22 @@ input[type="number"]::-webkit-outer-spin-button {
 header { background: #141519; padding: 14px 16px 16px; }
 header .brand-heading { margin: 0 0 6px; }
 header .brand-heading img { display: block; width: min(230px, 85%); height: auto; margin: 0 auto; border-radius: 6px; }
+
+
+/* Поля даты: ограничиваем размеры нативного контрола на iPhone/iPad.
+   Календарь Safari сохраняется; настольные браузеры не затрагиваются. */
+@supports (-webkit-touch-callout: none) {
+    input[type="date"] {
+        -webkit-appearance: none;
+        appearance: none;
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    input[type="date"]::-webkit-date-and-time-value {
+        min-width: 0;
+        margin: 0;
+    }
+}
