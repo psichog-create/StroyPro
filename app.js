@@ -268,9 +268,21 @@ function calculate() {
         profit < 0 ? "#ff5555" : "#45d483";
 }
 
-function canLeave() {
-    return !dirty ||
-        confirm("Есть несохранённые изменения. Продолжить?");
+let estimateLeavePending = false;
+async function canLeave() {
+    if (estimateLeavePending) return false;
+    if (!dirty) return true;
+    estimateLeavePending = true;
+    try {
+        return await window.spConfirm("Изменения в смете не сохранены. Выйти без сохранения?", {
+            title: "Несохранённая смета",
+            confirmText: "Выйти без сохранения",
+            cancelText: "Продолжить редактирование",
+            danger: true
+        });
+    } finally {
+        estimateLeavePending = false;
+    }
 }
 
 function clearEditor() {
@@ -289,8 +301,8 @@ function clearEditor() {
     dirty = false;
 }
 
-function newEstimate() {
-    if (!canLeave()) return;
+async function newEstimate() {
+    if (!(await canLeave())) return;
 
     clearEditor();
     showScreen("editor");
@@ -405,16 +417,16 @@ function loadEditor(data) {
     showScreen("editor");
 }
 
-function openEstimate(id) {
-    if (!canLeave()) return;
+async function openEstimate(id) {
+    if (!(await canLeave())) return;
 
     const item = estimates.find(data => data.id === id);
 
     if (item) loadEditor(item);
 }
 
-function duplicateEstimate(id) {
-    if (!canLeave()) return;
+async function duplicateEstimate(id) {
+    if (!(await canLeave())) return;
 
     const item = estimates.find(data => data.id === id);
 
