@@ -459,3 +459,17 @@ header .brand-heading img { display: block; width: min(230px, 85%); height: auto
         margin: 0;
     }
 }
+
+
+/* Скрываем индикатор прокрутки страницы на iOS, не отключая прокрутку. */
+@supports (-webkit-touch-callout: none) {
+    html, body {
+        scrollbar-width: none;
+    }
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+    }
+}
