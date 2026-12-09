@@ -339,7 +339,7 @@
 
   function persist(data) {
     if (currentId === data.id && dirty) {
-      alert("Сначала сохраните изменения в смете.");
+      window.spAlert("Сначала сохраните изменения в смете.");
       return false;
     }
 
@@ -888,7 +888,7 @@
       "Финансы объекта",
       () => {
         if (!currentId || dirty) {
-          alert("Сначала сохраните смету.");
+          window.spAlert("Сначала сохраните смету, затем откройте финансы объекта.", { title: "Смета не сохранена", confirmText: "Понятно" });
           return;
         }
 
@@ -916,8 +916,25 @@
     select.value = value;
   }
 
-  function openForm(kind, item = null, group = null) {
-    if (operation && !confirm("Отменить незавершённую операцию?")) return;
+  let operationConfirmPending = false;
+  async function confirmCloseOperation() {
+    if (operationConfirmPending) return false;
+    const source = operation;
+    operationConfirmPending = true;
+    try {
+      const accepted = await window.spConfirm("Введённые данные не сохранены. Закрыть форму?", {
+        title: "Незавершённая операция",
+        confirmText: "Закрыть форму",
+        cancelText: "Продолжить ввод"
+      });
+      return accepted && operation === source;
+    } finally {
+      operationConfirmPending = false;
+    }
+  }
+
+  async function openForm(kind, item = null, group = null) {
+    if (operation && !(await confirmCloseOperation())) return;
 
     closePayrollForm();
 
@@ -1011,7 +1028,7 @@
     const source = selectedProject();
 
     if (!source || operation.projectId !== source.id) {
-      alert("Объект изменился.");
+      window.spAlert("Объект изменился.");
       return;
     }
 
@@ -1025,7 +1042,7 @@
     const id = operation.item?.id || uid();
 
     if (!date || date > localDate()) {
-      alert("Укажите дату фактической оплаты.");
+      window.spAlert("Укажите дату фактической оплаты.");
       return;
     }
 
@@ -1033,7 +1050,7 @@
       const value = round(num($("finAmount").value));
 
       if (!Number.isFinite(value) || value <= 0) {
-        alert("Введите сумму поступления.");
+        window.spAlert("Введите сумму поступления.");
         return;
       }
 
@@ -1062,7 +1079,7 @@
         category.toLowerCase() === salaryCategory.toLowerCase() &&
         operation.group?.name !== salaryCategory
       ) {
-        alert("Используйте раздел «Расчёт с рабочими».");
+        window.spAlert("Используйте раздел «Расчёт с рабочими».");
         return;
       }
 
@@ -1074,7 +1091,7 @@
         !Number.isFinite(value) ||
         value <= 0
       ) {
-        alert("Заполните название, количество и цену.");
+        window.spAlert("Заполните название, количество и цену.");
         return;
       }
 
@@ -1185,9 +1202,7 @@
           "Изменить",
           () => {
             if (entry.item.payrollId) {
-              alert(
-                "Удалите ошибочную выплату " + "и зарегистрируйте её заново.",
-              );
+              window.spAlert("Удалите ошибочную выплату " + "и зарегистрируйте её заново.");
               return;
             }
 
@@ -1198,13 +1213,12 @@
 
         button(
           "Удалить",
-          () => {
+          async () => {
             if (!canOperate()) return;
-
-            if (
-              !confirm("Удалить операцию на сумму " + money(entry.value) + "?")
-            )
-              return;
+            if (!(await window.spConfirm("Удалить операцию на сумму " + money(entry.value) + "?", {
+              title: "Удаление операции", confirmText: "Удалить", danger: true
+            }))) return;
+            if (selectedProject() !== data) return;
 
             changeProject((next) => {
               if (next.id !== data.id) return false;
@@ -1374,7 +1388,7 @@
 
   $("finCloseWeek").onclick = () => {
     if (shiftDate(week, 6) >= localDate()) {
-      alert("Неделя ещё не закончилась.");
+      window.spAlert("Неделя ещё не закончилась.");
       return;
     }
 
@@ -1513,15 +1527,13 @@
 
   $("finPayWorker").onclick = () => openWorkerForm();
 
-  function archiveWorker(id) {
+  async function archiveWorker(id) {
     if (!canOperate()) return;
-
-    if (
-      !confirm(
-        "Убрать рабочего из бригады? " + "Все начисления и выплаты сохранятся.",
-      )
-    )
-      return;
+    const source = selectedProject();
+    if (!(await window.spConfirm("Убрать рабочего из бригады? Все начисления и выплаты сохранятся.", {
+      title: "Архивация рабочего", confirmText: "Убрать", danger: true
+    }))) return;
+    if (selectedProject() !== source) return;
 
     changeProject(
       (data) => {
@@ -1573,7 +1585,9 @@
   function toggleDay(workerId, start, day, projectId) {
     if (shiftDate(start, day) > localDate()) return;
 
-    changeProject(
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+    const saved = changeProject(
       (data) => {
         if (data.id !== projectId) return false;
 
@@ -1624,6 +1638,9 @@
       "",
       true,
     );
+    if (saved) {
+      window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+    }
   }
 
   // ==================================
@@ -2183,8 +2200,8 @@
   // ВЫБОР ОБЪЕКТА
   // ==================================
 
-  $("finProject").onchange = () => {
-    if (operation && !confirm("Отменить незавершённую операцию?")) {
+  $("finProject").onchange = async () => {
+    if (operation && !(await confirmCloseOperation())) {
       $("finProject").value = selectedId;
       return;
     }
@@ -2200,8 +2217,8 @@
     renderFinance();
   };
 
-  $("finOpenEstimate").onclick = () => {
-    if (operation && !confirm("Отменить незавершённую операцию?")) return;
+  $("finOpenEstimate").onclick = async () => {
+    if (operation && !(await confirmCloseOperation())) return;
 
     cancelForm();
     closePayrollForm();
@@ -2217,9 +2234,11 @@
 
   showScreen = function (id) {
     if (id !== "finance" && !$("finance").hidden && operation) {
-      if (!confirm("Отменить незавершённую операцию?")) return;
-
-      cancelForm();
+      return confirmCloseOperation().then(accepted => {
+        if (!accepted) return;
+        cancelForm();
+        showScreen(id);
+      });
     }
 
     if (id !== "finance") closePayrollForm();

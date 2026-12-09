@@ -484,11 +484,11 @@
             remove.className = "danger";
             remove.textContent = "Удалить";
 
-            remove.onclick = () => {
-
-                if (!confirm(
-                    "Удалить подраздел и все его позиции?"
-                )) return;
+            remove.onclick = async () => {
+                if (!(await window.spConfirm("Удалить подраздел и все его позиции?", {
+                    title: "Удаление подраздела", confirmText: "Удалить", danger: true
+                }))) return;
+                if (!sections.includes(section)) return;
 
                 allRows().forEach(row => {
 
@@ -546,7 +546,7 @@
 
         if (!name) {
 
-            alert("Введите название подраздела.");
+            window.spAlert("Введите название подраздела.");
             return;
 
         }
@@ -714,7 +714,14 @@
 
         active = "";
 
-        originalLoad(data);
+        // During row hydration defer calculations until all sections are restored.
+        const liveCalculate = calculate;
+        calculate = function () {};
+        try {
+            originalLoad(data);
+        } finally {
+            calculate = liveCalculate;
+        }
 
         // Восстанавливаем подразделы работ
 

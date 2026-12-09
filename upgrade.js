@@ -154,7 +154,7 @@ function renderCatalog() {
 
                 if (input.value === "") {
 
-                    alert("Укажите свою расценку.");
+                    window.spAlert("Укажите свою расценку.");
 
                     input.focus();
 
@@ -573,7 +573,7 @@ printClient = function() {
 
     if (!data.project.trim()) {
 
-        alert("Введите название объекта.");
+        window.spAlert("Введите название объекта.");
 
         return;
     }
@@ -992,7 +992,7 @@ printClient = function() {
 
     if (!page) {
 
-        alert("Разрешите всплывающие окна.");
+        window.spAlert("Разрешите всплывающие окна.");
 
         return;
     }
@@ -1588,15 +1588,12 @@ $("backupFile").onchange = async event => {
             throw new Error("Неверные расценки");
         }
 
-        if (!confirm(
+        if (!(await window.spConfirm(
+            "Восстановить данные? Текущие сметы и расценки будут заменены.",
+            { title: "Восстановление данных", confirmText: "Восстановить", danger: true }
+        ))) return;
 
-            "Восстановить данные? " +
-
-            "Текущие сметы и расценки будут заменены."
-
-        )) return;
-
-        if (!canLeave()) return;
+        if (!(await canLeave())) return;
 
         const keys = [
 
@@ -1659,15 +1656,13 @@ $("backupFile").onchange = async event => {
 
         dirty = false;
 
-        alert("Резервная копия восстановлена.");
+        await window.spAlert("Резервная копия восстановлена.");
 
         location.reload();
 
     } catch (error) {
 
-        alert(
-            "Не удалось восстановить резервную копию."
-        );
+        window.spAlert("Не удалось восстановить резервную копию.");
 
     } finally {
 

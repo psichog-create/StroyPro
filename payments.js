@@ -236,7 +236,7 @@
 
         if (!String(data.project || "").trim()) {
 
-            alert("Сначала укажите название объекта.");
+            window.spAlert("Сначала укажите название объекта.");
 
             return false;
         }
@@ -284,7 +284,7 @@
                 ...previous
             );
 
-            alert("Не удалось сохранить оплату.");
+            window.spAlert("Не удалось сохранить оплату.");
 
             return false;
         }
@@ -413,11 +413,12 @@
 
         // Удаление платежа
 
-        buttons[1].onclick = () => {
-
-            if (!confirm(
-                "Удалить сохранённую оплату?"
-            )) return;
+        buttons[1].onclick = async () => {
+            const projectId = currentId;
+            if (!(await window.spConfirm("Удалить сохранённую оплату?", {
+                title: "Удаление оплаты", confirmText: "Удалить", danger: true
+            }))) return;
+            if (currentId !== projectId || !payments.includes(payment)) return;
 
             const previous = payments.slice();
 
@@ -564,7 +565,7 @@
 
             if (!Number.isFinite(amount) || amount <= 0) {
 
-                alert("Введите сумму оплаты больше нуля.");
+                window.spAlert("Введите сумму оплаты больше нуля.");
 
                 amountInput.focus();
 
@@ -573,7 +574,7 @@
 
             if (!dateInput.value) {
 
-                alert("Укажите дату оплаты.");
+                window.spAlert("Укажите дату оплаты.");
 
                 dateInput.focus();
 

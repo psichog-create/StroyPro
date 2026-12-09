@@ -10,18 +10,40 @@ let currentId = null;
 let currentPriceId = null;
 let dirty = false;
 
+const storageSnapshots = new Map();
+const storageFailures = new Set();
+
 function read(key, fallback) {
     try {
         const value = localStorage.getItem(key);
-        return value === null ? fallback : JSON.parse(value);
+        const parsed = value === null ? fallback : JSON.parse(value);
+        if (value !== null && (
+            ((key === "stroypro_history" || key === "stroypro_prices") && !Array.isArray(parsed)) ||
+            (key === "stroypro_catalog_rates" && (!parsed || typeof parsed !== "object" || Array.isArray(parsed)))
+        )) throw new Error("Invalid storage");
+        storageSnapshots.set(key, value);
+        return parsed;
     } catch {
+        storageFailures.add(key);
+        alert("Не удалось прочитать сохранённые данные (" + key + "). Запись заблокирована до восстановления данных.");
         return fallback;
     }
 }
 
 function write(key, value) {
     try {
-        localStorage.setItem(key, JSON.stringify(value));
+        if (storageFailures.has(key)) {
+            alert("Сохранение заблокировано: исходные данные не удалось прочитать.");
+            return false;
+        }
+        const current = localStorage.getItem(key);
+        if (storageSnapshots.has(key) && current !== storageSnapshots.get(key)) {
+            alert("Данные изменились в другой вкладке. Сохранение отменено. Проверьте изменения перед обновлением страницы.");
+            return false;
+        }
+        const serialized = JSON.stringify(value);
+        localStorage.setItem(key, serialized);
+        storageSnapshots.set(key, serialized);
         return true;
     } catch {
         alert("Ошибка сохранения. Проверьте настройки браузера.");
@@ -126,7 +148,6 @@ function updateHome() {
     $("count").textContent = estimates.length;
 
     const debt = estimates.reduce((sum, item) => {
-        if (item.status === "Оплачен") return sum;
 
         return sum + Math.max(
             0, totalOf(item) - num(item.advance)
@@ -247,9 +268,21 @@ function calculate() {
         profit < 0 ? "#ff5555" : "#45d483";
 }
 
-function canLeave() {
-    return !dirty ||
-        confirm("Есть несохранённые изменения. Продолжить?");
+let estimateLeavePending = false;
+async function canLeave() {
+    if (estimateLeavePending) return false;
+    if (!dirty) return true;
+    estimateLeavePending = true;
+    try {
+        return await window.spConfirm("Изменения в смете не сохранены. Выйти без сохранения?", {
+            title: "Несохранённая смета",
+            confirmText: "Выйти без сохранения",
+            cancelText: "Продолжить редактирование",
+            danger: true
+        });
+    } finally {
+        estimateLeavePending = false;
+    }
 }
 
 function clearEditor() {
@@ -268,8 +301,8 @@ function clearEditor() {
     dirty = false;
 }
 
-function newEstimate() {
-    if (!canLeave()) return;
+async function newEstimate() {
+    if (!(await canLeave())) return;
 
     clearEditor();
     showScreen("editor");
@@ -279,7 +312,7 @@ function saveEstimate() {
     const data = collect();
 
     if (!data.project.trim()) {
-        alert("Введите название объекта.");
+        window.spAlert("Введите название объекта.");
         $("project").focus();
         return;
     }
@@ -384,16 +417,16 @@ function loadEditor(data) {
     showScreen("editor");
 }
 
-function openEstimate(id) {
-    if (!canLeave()) return;
+async function openEstimate(id) {
+    if (!(await canLeave())) return;
 
     const item = estimates.find(data => data.id === id);
 
     if (item) loadEditor(item);
 }
 
-function duplicateEstimate(id) {
-    if (!canLeave()) return;
+async function duplicateEstimate(id) {
+    if (!(await canLeave())) return;
 
     const item = estimates.find(data => data.id === id);
 
@@ -425,8 +458,16 @@ function duplicateEstimate(id) {
     loadEditor(copy);
 }
 
-function deleteEstimate(id) {
-    if (!confirm("Удалить эту смету?")) return;
+async function deleteEstimate(id) {
+    const item = estimates.find(entry => entry.id === id);
+    if (!item) return;
+    if (!(await window.spConfirm("Удалить смету «" + item.project + "»?", {
+        title: "Удаление сметы",
+        confirmText: "Удалить",
+        cancelText: "Отмена",
+        danger: true
+    }))) return;
+    if (estimates.find(entry => entry.id === id) !== item) return;
 
     const next = estimates.filter(item => item.id !== id);
 
@@ -443,7 +484,7 @@ function savePrice() {
     const name = $("priceName").value.trim();
 
     if (!name || $("priceValue").value === "") {
-        alert("Введите название и цену работы.");
+        window.spAlert("Введите название и цену работы.");
         return;
     }
 
@@ -499,8 +540,14 @@ function renderPrices() {
                 $("priceValue").value = item.price;
                 window.scrollTo(0, 0);
             }),
-            makeButton("Удалить", () => {
-                if (!confirm("Удалить расценку?")) return;
+            makeButton("Удалить", async () => {
+                if (!(await window.spConfirm("Удалить расценку «" + item.name + "»?", {
+                    title: "Удаление расценки",
+                    confirmText: "Удалить",
+                    cancelText: "Отмена",
+                    danger: true
+                }))) return;
+                if (prices.find(p => p.id === item.id) !== item) return;
 
                 const next = prices.filter(p => p.id !== item.id);
 
@@ -545,7 +592,7 @@ function addFromPrice() {
     );
 
     if (!item) {
-        alert("Выберите работу из прайс-листа.");
+        window.spAlert("Выберите работу из прайс-листа.");
         return;
     }
 
@@ -595,7 +642,7 @@ function printClient() {
     const advance = num(data.advance);
 
     if (!data.project.trim()) {
-        alert("Введите название объекта.");
+        window.spAlert("Введите название объекта.");
         return;
     }
 
@@ -611,7 +658,7 @@ function printClient() {
     const page = window.open("", "_blank");
 
     if (!page) {
-        alert("Разрешите всплывающие окна.");
+        window.spAlert("Разрешите всплывающие окна.");
         return;
     }
 
