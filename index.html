@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>СтройПро 0.3</title>
-    <meta name="stroypro-build" content="0.4.1">
-    <link rel="stylesheet" href="style.css?v=0.4.1">
+    <meta name="stroypro-build" content="0.4.2">
+    <link rel="stylesheet" href="style.css?v=0.4.2">
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
 </head>
@@ -34,17 +34,12 @@
         </div>
 
 
-        <button class="tile" onclick="showScreen('history')">
-            📁 Мои сметы
-        </button>
-
-        <button class="tile" onclick="showScreen('prices')">
-            📋 Мой прайс-лист
-        </button>
-
-        <button class="tile" onclick="showScreen('calc')">
-            📐 Калькуляторы материалов
-        </button>
+        <div class="panel home-finance">
+            <h3>Финансовая сводка</h3>
+            <div class="home-finance-row"><span>Получено</span><strong id="homeIncome">0 ₽</strong></div>
+            <div class="home-finance-row"><span>Оплачено расходов</span><strong id="homeSpent">0 ₽</strong></div>
+            <div class="home-finance-row"><span>Остаток средств</span><strong id="homeBalance">0 ₽</strong></div>
+        </div>
     </section>
 
     <section id="editor" class="screen" hidden>
@@ -252,17 +247,17 @@
     </button>
 </nav>
 
-<script src="app.js?v=0.4.1"></script>
-<script src="catalog.js?v=0.4.1"></script>
-<script src="upgrade.js?v=0.4.1"></script>
-<script src="interface.js?v=0.4.1"></script>
-<script src="sections.js?v=0.4.1"></script>
-<script src="expenses.js?v=0.4.1"></script>
-<script src="payments.js?v=0.4.1"></script>
-<script src="purchase.js?v=0.4.1"></script>
-<script src="modal.js?v=0.4.1"></script>
+<script src="app.js?v=0.4.2"></script>
+<script src="catalog.js?v=0.4.2"></script>
+<script src="upgrade.js?v=0.4.2"></script>
+<script src="interface.js?v=0.4.2"></script>
+<script src="sections.js?v=0.4.2"></script>
+<script src="expenses.js?v=0.4.2"></script>
+<script src="payments.js?v=0.4.2"></script>
+<script src="purchase.js?v=0.4.2"></script>
+<script src="modal.js?v=0.4.2"></script>
 
-<script src="pwa-update.js?v=0.4.1"></script>
+<script src="pwa-update.js?v=0.4.2"></script>
 
 </body>
 </html>
