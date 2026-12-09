@@ -32,9 +32,6 @@
             </div>
         </div>
 
-        <button onclick="newEstimate()">
-            ＋ Создать смету
-        </button>
 
         <button class="tile" onclick="showScreen('history')">
             📁 Мои сметы
@@ -137,9 +134,6 @@
     <section id="history" class="screen" hidden>
         <h2>Мои сметы</h2>
 
-        <button onclick="newEstimate()">
-            ＋ Новая смета
-        </button>
 
         <input id="search"
             placeholder="Поиск клиента или объекта"
@@ -240,7 +234,7 @@
         <b><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="display:block;margin:auto"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></b>Главная
     </button>
 
-    <button data-tab="editor" onclick="showScreen('editor')">
+    <button data-tab="editor" onclick="newEstimate()">
         <b><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="display:block;margin:auto"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></b>Создать
     </button>
 
