@@ -713,16 +713,7 @@ loadEditor = function(data) {
 };
 
 
-// Возвращение к текущей смете
-
-const createNavButton =
-    document.querySelector('nav button[data-tab="editor"]');
-
-if (createNavButton) {
-    createNavButton.onclick = () => {
-        showScreen("editor");
-    };
-}
+// Создание новой сметы обрабатывается кнопкой нижнего меню в index.html.
 
 
 // Убираем пустую строку при первом запуске
