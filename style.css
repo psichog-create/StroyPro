@@ -519,3 +519,22 @@ header .brand-heading img { display: block; width: min(230px, 85%); height: auto
 .home-debt-row small { display: block; margin-top: 4px; }
 .home-debt-value { color: var(--orange); text-align: right; max-width: 48%; overflow-wrap: anywhere; }
 @media (max-width: 400px) { #homeDebtToggle #debt { font-size: 18px; } }
+
+
+/* Keep the bottom navigation outside the iOS rubber-band gesture. */
+html, body {
+    overscroll-behavior-y: none;
+}
+body > nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    transform: translateZ(0);
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+main {
+    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+}
