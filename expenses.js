@@ -2248,11 +2248,54 @@
     if (id === "finance") renderFinance();
   };
 
+  const debtToggle = $("homeDebtToggle");
+  const debtList = $("homeDebtList");
+  debtToggle.onclick = () => {
+    debtList.hidden = !debtList.hidden;
+    debtToggle.setAttribute("aria-expanded", String(!debtList.hidden));
+  };
+
+  function renderHomeDebt(items) {
+    $("debt").textContent = money(items.reduce((sum, item) => sum + item.debt, 0));
+    $("homeDebtCount").textContent = "Объектов: " + items.length;
+    debtList.replaceChildren();
+    if (!items.length) {
+      debtList.textContent = "Задолженности нет.";
+      return;
+    }
+    items.sort((a, b) => b.debt - a.debt).forEach(({data, debt}) => {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "home-debt-row";
+      const info = document.createElement("span");
+      const client = document.createElement("strong");
+      client.textContent = data.client || "Заказчик не указан";
+      const project = document.createElement("small");
+      project.textContent = data.project || "Без названия";
+      info.append(client, project);
+      const value = document.createElement("strong");
+      value.className = "home-debt-value";
+      value.textContent = money(debt);
+      row.append(info, value);
+      row.onclick = () => {
+        if (!estimates.some(item => item.id === data.id)) return;
+        selectedId = data.id;
+        week = monday();
+        crewWeek = monday();
+        showScreen("finance");
+      };
+      debtList.append(row);
+    });
+  }
+
   const baseUpdateHome = updateHome;
   updateHome = function () {
     baseUpdateHome();
+    const debtItems = [];
     const totals = estimates.reduce((result, data) => {
       const state = financialState(data);
+      const debt = Math.max(0, round(state.revenue - state.income));
+      if (debt > 0) debtItems.push({data, debt});
       result.income += state.income;
       result.spent += state.spent;
       result.balance += state.balance;
@@ -2261,6 +2304,7 @@
     $("homeIncome").textContent = money(totals.income);
     $("homeSpent").textContent = money(totals.spent);
     $("homeBalance").textContent = money(totals.balance);
+    renderHomeDebt(debtItems);
   };
 
   syncExpenses();
