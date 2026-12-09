@@ -23,13 +23,14 @@
         <h2>Главная</h2>
 
         <div class="stats">
-            <div class="panel">
-                <small>Всего смет</small>
+            <div class="panel home-stat-card">
+                <small class="home-stat-label">Всего смет</small>
                 <h2 id="count">0</h2>
+                <small class="home-stat-note">Сохранённые сметы</small>
             </div>
             <div class="panel home-debt-card">
                 <button type="button" id="homeDebtToggle" aria-expanded="false" aria-controls="homeDebtList">
-                    <small>Ожидается оплата <span aria-hidden="true">⌄</span></small>
+                    <small class="home-stat-label">Ожидается оплата <svg class="home-debt-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></small>
                     <strong id="debt">0 ₽</strong>
                     <small id="homeDebtCount"></small>
                 </button>
