@@ -2248,7 +2248,23 @@
     if (id === "finance") renderFinance();
   };
 
+  const baseUpdateHome = updateHome;
+  updateHome = function () {
+    baseUpdateHome();
+    const totals = estimates.reduce((result, data) => {
+      const state = financialState(data);
+      result.income += state.income;
+      result.spent += state.spent;
+      result.balance += state.balance;
+      return result;
+    }, { income: 0, spent: 0, balance: 0 });
+    $("homeIncome").textContent = money(totals.income);
+    $("homeSpent").textContent = money(totals.spent);
+    $("homeBalance").textContent = money(totals.balance);
+  };
+
   syncExpenses();
+  updateHome();
 
   window.addEventListener("load", () => {
     document.title = "СтройПро 1.0";
