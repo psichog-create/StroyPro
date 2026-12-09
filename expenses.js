@@ -2255,9 +2255,13 @@
     debtToggle.setAttribute("aria-expanded", String(!debtList.hidden));
   };
 
+  function homeDebtMoney(value) {
+    return new Intl.NumberFormat("ru-RU", {minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2}).format(value) + " ₽";
+  }
+
   function renderHomeDebt(items) {
-    $("debt").textContent = money(items.reduce((sum, item) => sum + item.debt, 0));
-    $("homeDebtCount").textContent = "Объектов: " + items.length;
+    $("debt").textContent = homeDebtMoney(round(items.reduce((sum, item) => sum + item.debt, 0)));
+    $("homeDebtCount").textContent = items.length ? "К оплате: " + items.length : "Нет задолженности";
     debtList.replaceChildren();
     if (!items.length) {
       debtList.textContent = "Задолженности нет.";
@@ -2275,7 +2279,7 @@
       info.append(client, project);
       const value = document.createElement("strong");
       value.className = "home-debt-value";
-      value.textContent = money(debt);
+      value.textContent = homeDebtMoney(debt);
       row.append(info, value);
       row.onclick = () => {
         if (!estimates.some(item => item.id === data.id)) return;

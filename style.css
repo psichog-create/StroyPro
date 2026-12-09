@@ -519,3 +519,50 @@ header .brand-heading img { display: block; width: min(230px, 85%); height: auto
 .home-debt-row small { display: block; margin-top: 4px; }
 .home-debt-value { color: var(--orange); text-align: right; max-width: 48%; overflow-wrap: anywhere; }
 @media (max-width: 400px) { #homeDebtToggle #debt { font-size: 18px; } }
+
+
+/* Keep the bottom navigation outside the iOS rubber-band gesture. */
+html, body {
+    overscroll-behavior-y: none;
+}
+body > nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    transform: translateZ(0);
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+main {
+    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+}
+
+
+/* Unified home statistic cards */
+#home .stats { align-items: stretch; }
+#home .home-stat-card, #home .home-debt-card {
+    display: flex; flex-direction: column; min-width: 0;
+}
+#home .home-stat-card, #homeDebtToggle {
+    gap: 10px;
+}
+#homeDebtToggle {
+    display: flex; flex-direction: column; align-items: stretch;
+    flex: 1; font-weight: normal;
+}
+#home .home-stat-label {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 4px; font-size: 13px; font-weight: 400; line-height: 1.25;
+    min-height: 32px;
+}
+#home .home-debt-chevron { flex-shrink: 0; color: var(--orange); }
+#homeDebtToggle[aria-expanded="true"] .home-debt-chevron { transform: rotate(180deg); }
+#home .home-stat-card #count, #homeDebtToggle #debt {
+    font-size: clamp(18px, 4.5vw, 26px); line-height: 1.2;
+    margin: 0; font-weight: 700; color: var(--orange);
+}
+#home .home-stat-note, #homeDebtCount {
+    font-size: 12px; font-weight: 400; line-height: 1.3; margin: 0;
+}

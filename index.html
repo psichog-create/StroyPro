@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>СтройПро 0.3</title>
-    <meta name="stroypro-build" content="0.4.3">
-    <link rel="stylesheet" href="style.css?v=0.4.3">
+    <meta name="stroypro-build" content="0.4.4">
+    <link rel="stylesheet" href="style.css?v=0.4.4">
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
 </head>
@@ -23,13 +23,14 @@
         <h2>Главная</h2>
 
         <div class="stats">
-            <div class="panel">
-                <small>Всего смет</small>
+            <div class="panel home-stat-card">
+                <small class="home-stat-label">Всего смет</small>
                 <h2 id="count">0</h2>
+                <small class="home-stat-note">Сохранённые сметы</small>
             </div>
             <div class="panel home-debt-card">
                 <button type="button" id="homeDebtToggle" aria-expanded="false" aria-controls="homeDebtList">
-                    <small>Ожидается оплата <span aria-hidden="true">⌄</span></small>
+                    <small class="home-stat-label">Ожидается оплата <svg class="home-debt-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></small>
                     <strong id="debt">0 ₽</strong>
                     <small id="homeDebtCount"></small>
                 </button>
@@ -251,17 +252,17 @@
     </button>
 </nav>
 
-<script src="app.js?v=0.4.3"></script>
-<script src="catalog.js?v=0.4.3"></script>
-<script src="upgrade.js?v=0.4.3"></script>
-<script src="interface.js?v=0.4.3"></script>
-<script src="sections.js?v=0.4.3"></script>
-<script src="expenses.js?v=0.4.3"></script>
-<script src="payments.js?v=0.4.3"></script>
-<script src="purchase.js?v=0.4.3"></script>
-<script src="modal.js?v=0.4.3"></script>
+<script src="app.js?v=0.4.4"></script>
+<script src="catalog.js?v=0.4.4"></script>
+<script src="upgrade.js?v=0.4.4"></script>
+<script src="interface.js?v=0.4.4"></script>
+<script src="sections.js?v=0.4.4"></script>
+<script src="expenses.js?v=0.4.4"></script>
+<script src="payments.js?v=0.4.4"></script>
+<script src="purchase.js?v=0.4.4"></script>
+<script src="modal.js?v=0.4.4"></script>
 
-<script src="pwa-update.js?v=0.4.3"></script>
+<script src="pwa-update.js?v=0.4.4"></script>
 
 </body>
 </html>
