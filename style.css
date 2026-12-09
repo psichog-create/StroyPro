@@ -473,3 +473,23 @@ header .brand-heading img { display: block; width: min(230px, 85%); height: auto
         height: 0;
     }
 }
+
+
+/* Компактная информационная главная */
+.home-finance-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+}
+.home-finance-row:last-child { border-bottom: 0; }
+.home-finance-row strong { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+#homeBalance { color: var(--orange); }
+.home-backup summary { cursor: pointer; font-weight: bold; }
+@media (max-width: 600px) {
+    header .brand-heading img { width: min(175px, 75%); }
+    header { padding: 10px 16px 12px; }
+    #home .home-backup { margin-top: 12px !important; }
+}
