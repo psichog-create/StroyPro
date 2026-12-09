@@ -493,3 +493,29 @@ header .brand-heading img { display: block; width: min(230px, 85%); height: auto
     header { padding: 10px 16px 12px; }
     #home .home-backup { margin-top: 12px !important; }
 }
+
+
+.home-debt-card { min-width: 0; }
+#homeDebtToggle {
+    display: block; width: 100%; padding: 0; margin: 0;
+    background: transparent; color: inherit; text-align: left;
+    border: 0; min-height: 0;
+}
+#homeDebtToggle small { display: block; }
+#homeDebtToggle #debt {
+    display: block; color: var(--orange); font-size: 24px;
+    margin: 12px 0 0; overflow-wrap: anywhere;
+}
+#homeDebtCount { margin-top: 6px; }
+.home-debt-list { padding: 8px 14px; }
+.home-debt-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; text-align: left; background: transparent;
+    color: inherit; border: 0; border-bottom: 1px solid var(--border);
+    border-radius: 0; margin: 0; padding: 12px 0;
+}
+.home-debt-row:last-child { border-bottom: 0; }
+.home-debt-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.home-debt-row small { display: block; margin-top: 4px; }
+.home-debt-value { color: var(--orange); text-align: right; max-width: 48%; overflow-wrap: anywhere; }
+@media (max-width: 400px) { #homeDebtToggle #debt { font-size: 18px; } }

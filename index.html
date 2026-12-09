@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>СтройПро 0.3</title>
-    <meta name="stroypro-build" content="0.4.2">
-    <link rel="stylesheet" href="style.css?v=0.4.2">
+    <meta name="stroypro-build" content="0.4.3">
+    <link rel="stylesheet" href="style.css?v=0.4.3">
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
 </head>
@@ -27,11 +27,15 @@
                 <small>Всего смет</small>
                 <h2 id="count">0</h2>
             </div>
-            <div class="panel">
-                <small>Ожидается оплата</small>
-                <h2 id="debt">0 ₽</h2>
+            <div class="panel home-debt-card">
+                <button type="button" id="homeDebtToggle" aria-expanded="false" aria-controls="homeDebtList">
+                    <small>Ожидается оплата <span aria-hidden="true">⌄</span></small>
+                    <strong id="debt">0 ₽</strong>
+                    <small id="homeDebtCount"></small>
+                </button>
             </div>
         </div>
+        <div id="homeDebtList" class="panel home-debt-list" hidden></div>
 
 
         <div class="panel home-finance">
@@ -247,17 +251,17 @@
     </button>
 </nav>
 
-<script src="app.js?v=0.4.2"></script>
-<script src="catalog.js?v=0.4.2"></script>
-<script src="upgrade.js?v=0.4.2"></script>
-<script src="interface.js?v=0.4.2"></script>
-<script src="sections.js?v=0.4.2"></script>
-<script src="expenses.js?v=0.4.2"></script>
-<script src="payments.js?v=0.4.2"></script>
-<script src="purchase.js?v=0.4.2"></script>
-<script src="modal.js?v=0.4.2"></script>
+<script src="app.js?v=0.4.3"></script>
+<script src="catalog.js?v=0.4.3"></script>
+<script src="upgrade.js?v=0.4.3"></script>
+<script src="interface.js?v=0.4.3"></script>
+<script src="sections.js?v=0.4.3"></script>
+<script src="expenses.js?v=0.4.3"></script>
+<script src="payments.js?v=0.4.3"></script>
+<script src="purchase.js?v=0.4.3"></script>
+<script src="modal.js?v=0.4.3"></script>
 
-<script src="pwa-update.js?v=0.4.2"></script>
+<script src="pwa-update.js?v=0.4.3"></script>
 
 </body>
 </html>
