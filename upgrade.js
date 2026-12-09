@@ -1593,7 +1593,7 @@ $("backupFile").onchange = async event => {
             { title: "Восстановление данных", confirmText: "Восстановить", danger: true }
         ))) return;
 
-        if (!canLeave()) return;
+        if (!(await canLeave())) return;
 
         const keys = [
 
