@@ -879,7 +879,7 @@
   const navButton = button("Финансы", () => showScreen("finance"));
 
   navButton.dataset.tab = "finance";
-  navButton.innerHTML = "<b>₽</b>Финансы";
+  navButton.innerHTML = '<b><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="display:block;margin:auto"><path d="M20 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-2M3 8h17"/><rect x="14" y="10" width="8" height="6" rx="2"/><path d="M17 13h.01"/></svg></b>Финансы';
 
   nav.insertBefore(navButton, nav.querySelector('[data-tab="calc"]'));
 
