@@ -35,6 +35,20 @@
         .sp-own-price summary { color: #ff8800; }
         .sp-own-price input, .sp-own-price select { margin-top: 10px; width: 100%; }
         .sp-own-price p:empty { display: none; }
+        #editor .sp-position-card:not(.sp-position-open) > :not(.sp-position-toggle) { display:none !important; }
+        #editor .sp-position-card.sp-position-open > .sp-position-toggle { display:none !important; }
+        #editor .sp-section-content .sp-position-card > .sp-position-toggle {
+            display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 8px;
+            text-align:left; background:transparent; color:#fff; margin:0; padding:0;
+            min-height:44px; width:100%; font-size:14px; font-weight:normal;
+        }
+        #editor .sp-card-number { color:#ff8800; font-size:12px; font-weight:bold; }
+        #editor .sp-card-chevron { color:#aaa; text-align:right; }
+        #editor .sp-card-name { grid-column:1/-1; overflow-wrap:anywhere; font-size:15px; }
+        #editor .sp-card-detail { color:#aaa; font-size:12px; overflow-wrap:anywhere; align-self:center; }
+        #editor .sp-card-total { color:#ff8800; font-size:14px; text-align:right; }
+        #editor .sp-section-content .sp-position-done { margin:8px 0 0; min-height:44px; background:transparent; color:#ff8800; border:1px solid #ff8800; }
+
         #editor .sp-section-content .sp-work-add-actions {
             display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:8px;
         }
@@ -343,6 +357,48 @@
     // ОБНОВЛЕНИЕ ИТОГОВ
     // ==================================
 
+    let expandedPosition = null;
+    const compactNumber = new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 3});
+
+    function setExpandedPosition(row) {
+        expandedPosition = row;
+        allRows().forEach(item => {
+            const open = item === row;
+            item.classList.toggle("sp-position-open", open);
+            item.querySelector(".sp-position-toggle")?.setAttribute("aria-expanded", String(open));
+        });
+    }
+
+    function updatePositionCard(row, label, title, number) {
+        const material = row.classList.contains("material-row");
+        const name = row.querySelector(material ? ".mat-name" : ".name");
+        const qty = row.querySelector(material ? ".mat-qty" : ".quantity");
+        const unit = row.querySelector(material ? ".mat-unit" : ".unit");
+        const price = row.querySelector(material ? ".mat-price" : ".price");
+        let toggle = row.querySelector(".sp-position-toggle");
+        if (!toggle) {
+            toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.className = "sp-position-toggle";
+            toggle.innerHTML = '<span class="sp-card-number"></span><span class="sp-card-chevron" aria-hidden="true">⌄</span><strong class="sp-card-name"></strong><span class="sp-card-detail"></span><strong class="sp-card-total"></strong>';
+            toggle.onclick = () => setExpandedPosition(expandedPosition === row ? null : row);
+            row.prepend(toggle);
+            const done = document.createElement("button");
+            done.type = "button";
+            done.className = "sp-position-done";
+            done.textContent = "Готово";
+            done.onclick = () => { calculate(); setExpandedPosition(null); };
+            row.append(done);
+            row.classList.add("sp-position-card");
+        }
+        toggle.querySelector(".sp-card-number").textContent = title + " № " + number;
+        toggle.querySelector(".sp-card-name").textContent = name.value.trim() || "Без названия";
+        toggle.querySelector(".sp-card-detail").textContent = compactNumber.format(num(qty.value)) + " " + unit.value + " × " + money(num(price.value));
+        toggle.querySelector(".sp-card-total").textContent = money(num(qty.value) * num(price.value));
+        toggle.setAttribute("aria-expanded", String(expandedPosition === row));
+        row.classList.toggle("sp-position-open", expandedPosition === row);
+    }
+
     function updatePositionNumbers() {
         function numberRows(rows, title) {
             const counters = new Map();
@@ -367,6 +423,7 @@
                 }
                 const text = title + " № " + number;
                 if (label.textContent !== text) label.textContent = text;
+                updatePositionCard(row, label, title, number);
             });
         }
         numberRows(materialRowsList(), "Материал");
@@ -416,6 +473,7 @@
 
     function activate(id) {
 
+        setExpandedPosition(null);
         active = id;
         pricePicker.open = false;
         priceSearch.value = "";
@@ -634,6 +692,7 @@
         row.hidden =
             row.dataset.sectionId !== active;
 
+        if (!row.hidden && active) setExpandedPosition(row);
         calculate();
 
     };
@@ -658,6 +717,7 @@
         row.hidden =
             row.dataset.sectionId !== active;
 
+        if (!row.hidden && active) setExpandedPosition(row);
         calculate();
 
     };
@@ -735,6 +795,7 @@
 
     clearEditor = function () {
 
+        expandedPosition = null;
         sections = [];
         active = "";
 
@@ -755,6 +816,7 @@
 
     loadEditor = function (data) {
 
+        expandedPosition = null;
         sections = Array.isArray(data.sections)
             ? data.sections.map(item => ({
                 id: String(item.id),
