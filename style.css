@@ -661,3 +661,39 @@ main {
 #editor .sp-position-count { margin-left:auto; font-size:12px; color:#aaa; font-weight:normal; }
 #editor .sp-section-content .upgrade-note { font-size:12px; margin:4px 0 8px; }
 #editor #addMaterialButton { background:transparent; color:#ff8800; border:1px solid #ff8800; min-height:44px; }
+
+/* 0.4.12 — consistent estimate editor spacing */
+#editor { min-width:0; max-width:100%; }
+#editor > h2 { margin-bottom:16px; }
+#editor > .panel, #editor #spSectionsPanel { margin-bottom:16px; }
+#editor #spSectionsPanel > h3 { margin:0 0 12px; }
+#editor .sp-section { padding:12px; margin:0 0 8px; min-width:0; }
+#editor .sp-section-heading { margin:0; padding:8px 0; min-height:44px; }
+#editor .sp-section-content { margin-top:8px; min-width:0; }
+#editor .sp-section-content .panel { margin:0 0 16px; padding:0; min-width:0; }
+#editor .sp-section-content .panel:last-child { margin-bottom:0; }
+#editor .sp-section-content h3 { margin:0 0 8px; }
+#editor .sp-section-content :is(.work,.material-row) { padding:12px; margin-bottom:8px; min-width:0; }
+#editor .sp-section-content .work-grid { gap:8px; }
+#editor .sp-section-content .work-grid select { padding-right:25px; background-position:right 7px center; }
+#editor .sp-section-content .sp-own-price { margin:8px 0; }
+#editor .sp-section-content button:not(.sp-position-delete), #editor .sp-section-actions button { min-height:44px; margin-top:8px; }
+#editor .sp-section-actions { gap:8px; }
+#editor .sp-section-total { margin:12px 0 4px; }
+#editor #spSectionsPanel > label { margin:12px 0 4px; }
+#editor #spCreateSection { margin-top:8px; }
+#editor .panel:has(#discountPercent) > div:has(> #discountPercent) { display:grid; grid-template-columns:minmax(0,1fr) 88px; align-items:center; gap:0 8px; }
+#editor .panel:has(#discountPercent) > div:has(> #discountPercent) > label { margin:0; }
+#editor #discountPercent { width:100%; margin:0 0 8px; }
+#editor .panel:has(#discountPercent) > div:has(> #discountPercent) > .result { grid-column:1/-1; }
+#editor .panel:has(#discountPercent) .result:has(> #total) { border-top:0; margin-top:0; padding:12px 0; }
+#editor .panel:has(#discountPercent) .result:last-child { border-bottom:0; }
+#editor .panel:has(#discountPercent) .result strong { min-width:0; white-space:normal; text-align:right; overflow-wrap:anywhere; }
+#editor > button[onclick="saveEstimate()"] { margin:0; min-height:44px; }
+#editor .editor-bottom-actions { margin-top:8px; gap:8px; }
+#editor #orderStatus { padding-right:28px; background-position:right 8px center; }
+body:has(#editor:not([hidden])) main { padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px)); }
+body:has(#editor:not([hidden])) #status:empty { display:none; }
+@media (max-width:600px) {
+    body:has(#editor:not([hidden])) main { padding-left:12px; padding-right:12px; }
+}
