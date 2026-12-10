@@ -391,7 +391,7 @@
             row.append(done);
             row.classList.add("sp-position-card");
         }
-        toggle.querySelector(".sp-card-number").textContent = title + " № " + number;
+        toggle.querySelector(".sp-card-number").textContent = String(number);
         toggle.querySelector(".sp-card-name").textContent = name.value.trim() || "Без названия";
         toggle.querySelector(".sp-card-detail").textContent = compactNumber.format(num(qty.value)) + " " + unit.value + " × " + money(num(price.value));
         toggle.querySelector(".sp-card-total").textContent = money(num(qty.value) * num(price.value));
@@ -421,7 +421,7 @@
                     if (!remove.firstElementChild) remove.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';
                     if (label.nextSibling !== remove) row.insertBefore(remove, label.nextSibling);
                 }
-                const text = title + " № " + number;
+                const text = String(number);
                 if (label.textContent !== text) label.textContent = text;
                 updatePositionCard(row, label, title, number);
             });
