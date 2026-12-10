@@ -35,6 +35,19 @@
         .sp-own-price summary { color: #ff8800; }
         .sp-own-price input, .sp-own-price select { margin-top: 10px; width: 100%; }
         .sp-own-price p:empty { display: none; }
+        #editor .sp-section-content .sp-work-add-actions {
+            display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:8px;
+        }
+        #editor .sp-section-content .sp-work-add-actions button {
+            width:100%; min-width:0; min-height:44px; margin:0; padding:8px 4px;
+            font-size:14px; background:transparent; color:#ff8800; border:1px solid #ff8800;
+        }
+        #editor .sp-section-content .sp-price-toggle[aria-expanded="true"] { background:#35291e; }
+        #editor .sp-section-content .sp-own-price:not([open]) { display:none; }
+        #editor .sp-section-content .sp-own-price[open] { margin:8px 0 0; padding:10px; }
+        #editor .sp-section-content .sp-own-price[open] input,
+        #editor .sp-section-content .sp-own-price[open] select { margin:0 0 8px; }
+        #editor .sp-section-content .sp-own-price[open] button { margin:0; }
 
         .sp-position-number {
             display: block;
@@ -194,7 +207,24 @@
         priceChoice.value = "";
         refreshOwnPrices();
     };
-    $("works").before(pricePicker);
+    const workActions = document.createElement("div");
+    workActions.className = "sp-work-add-actions";
+    const priceToggle = document.createElement("button");
+    priceToggle.type = "button";
+    priceToggle.className = "sp-price-toggle";
+    priceToggle.textContent = "☷ Из прайса";
+    priceToggle.setAttribute("aria-expanded", "false");
+    priceToggle.onclick = () => { pricePicker.open = !pricePicker.open; };
+    pricePicker.addEventListener("toggle", () => {
+        priceToggle.setAttribute("aria-expanded", String(pricePicker.open));
+    });
+    pricePicker.querySelector("summary").hidden = true;
+    $("works").after(workActions, pricePicker);
+    workActions.append(priceToggle);
+    if (workButton) {
+        workButton.textContent = "＋ Вручную";
+        workActions.append(workButton);
+    }
     refreshOwnPrices();
 
     // ==================================
