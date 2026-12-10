@@ -326,14 +326,14 @@
                     label.className = "sp-position-number";
                     row.prepend(label);
                 }
-                const remove = row.querySelector(".work-bottom button.danger");
+                const remove = row.querySelector("button.sp-position-delete, .work-bottom button.danger");
                 if (remove) {
                     remove.type = "button";
                     remove.classList.add("sp-position-delete");
                     remove.setAttribute("aria-label", "Удалить " + title.toLowerCase() + " № " + number);
                     remove.title = "Удалить";
-                    remove.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';
-                    row.insertBefore(remove, label.nextSibling);
+                    if (!remove.firstElementChild) remove.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';
+                    if (label.nextSibling !== remove) row.insertBefore(remove, label.nextSibling);
                 }
                 const text = title + " № " + number;
                 if (label.textContent !== text) label.textContent = text;
