@@ -706,6 +706,7 @@
         }
 
         select.disabled = !sections.length;
+        createSectionBox.hidden = !estimate || sections.length > 0;
 
         if (!estimates.length) {
             $("purchaseTargetInfo").textContent =
@@ -716,7 +717,7 @@
         } else if (!sections.length) {
             $("purchaseTargetInfo").textContent =
                 "В этой смете нет подразделов. " +
-                "Создайте подраздел и сохраните смету.";
+                "Создайте подраздел прямо здесь.";
         } else {
             $("purchaseTargetInfo").textContent =
                 "Стоимость сметы: " +
@@ -1101,6 +1102,46 @@
     // ==================================
     // ОБНОВЛЕНИЕ СПИСКА ПРИ ОТКРЫТИИ
     // ==================================
+
+    const createSectionBox = document.createElement("div");
+    createSectionBox.hidden = true;
+    const sectionName = document.createElement("input");
+    sectionName.type = "text";
+    sectionName.placeholder = "Название подраздела, например Полы";
+    sectionName.setAttribute("aria-label", "Название подраздела");
+    const createSectionButton = document.createElement("button");
+    createSectionButton.type = "button";
+    createSectionButton.textContent = "＋ Создать подраздел";
+    createSectionBox.append(sectionName, createSectionButton);
+    $("purchaseTargetInfo").after(createSectionBox);
+    createSectionButton.onclick = () => {
+        if (saving) return;
+        const estimate = getSelectedEstimate();
+        const name = sectionName.value.trim();
+        if (!estimate || (estimate.sections || []).length) return;
+        if (!name) { sectionName.focus(); return; }
+        if (currentId === estimate.id && dirty) {
+            showMessage("Сначала сохраните изменения в смете.");
+            return;
+        }
+        const section = { id: String(uid()), name };
+        const updated = { ...estimate, sections: [section] };
+        const next = estimates.map(item => item.id === estimate.id ? updated : item);
+        if (!write("stroypro_history", next)) return;
+        estimates = next;
+        if (currentId === updated.id) {
+            loadEditor(updated);
+            showScreen("calc");
+        }
+        updateHome();
+        renderHistory();
+        renderEstimates();
+        $("purchaseEstimate").value = String(updated.id);
+        renderSections();
+        $("purchaseSection").value = section.id;
+        sectionName.value = "";
+        calculatePurchase();
+    };
 
     const createTarget = document.createElement("button");
     createTarget.type = "button";
