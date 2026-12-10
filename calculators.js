@@ -4,15 +4,24 @@
   const purchase = $("purchaseCalculator");
   const menu = document.createElement("div");
   menu.className = "calc-menu";
+  const heading = screen.querySelector("h2");
+  const toolbar = document.createElement("div");
+  toolbar.className = "calc-toolbar";
+  heading.before(toolbar);
   const back = document.createElement("button");
-  back.className = "secondary"; back.textContent = "← Все калькуляторы"; back.hidden = true;
-  screen.querySelector("h2").after(menu, back);
+  back.type = "button"; back.className = "calc-back"; back.hidden = true;
+  back.setAttribute("aria-label","Все калькуляторы");
+  back.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>';
+  toolbar.append(back,heading);
+  toolbar.after(menu);
   const panels = [...old];
   const fmt = n => n.toLocaleString("ru-RU", {maximumFractionDigits: 3});
   const field = (key,label,value) => '<label for="cc-'+key+'">'+label+'</label><input id="cc-'+key+'" type="number" min="0" step="any" value="'+value+'">';
   function open(panel) {
     menu.hidden = !!panel; back.hidden = !panel;
     panels.forEach(p => p.hidden = p !== panel);
+    heading.textContent = panel ? (panel.querySelector("h3")?.textContent.trim() || "Закупка материалов") : "Калькуляторы";
+    panels.forEach(p => { const h = p.querySelector("h3"); if(h) h.hidden = p === panel; });
     window.scrollTo(0,0);
   }
   back.onclick = () => open(null);
