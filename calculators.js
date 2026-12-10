@@ -20,7 +20,30 @@
     const b = document.createElement("button"); b.className = "calc-tile";
     const strong = document.createElement("strong"); strong.textContent = title;
     const small = document.createElement("small"); small.textContent = desc;
-    b.append(strong,small); b.onclick = () => open(panel); menu.append(b);
+    const paths = {
+      "Плитка": '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+      "Ламинат": '<path d="M3 4h18v16H3zM3 9h18M3 15h18M9 4v5M15 9v6M9 15v5"/>',
+      "Краска": '<rect x="3" y="3" width="15" height="6" rx="2"/><path d="M18 6h3v6h-9v3M10 15h4v6h-4z"/>',
+      "Обои": '<path d="M6 3h12a3 3 0 0 1 0 6H6a3 3 0 0 1 0-6ZM3 6v12a3 3 0 0 0 3 3h12V9M8 12v5M13 12v5"/>',
+      "Штукатурка": '<path d="m3 20 18-7L10 3 3 20ZM12 10l5-5 3 3-5 5"/>',
+      "Стяжка и бетон": '<path d="m3 8 9-5 9 5-9 5-9-5ZM3 8v9l9 5 9-5V8M12 13v9"/>',
+      "Площадь": '<path d="m3 16 13-13 5 5L8 21zM7 12l3 3M11 8l3 3M15 4l3 3"/>',
+      "Кирпичная кладка": '<path d="M3 4h18v16H3zM3 9h18M3 15h18M9 4v5M15 9v6M9 15v5"/>',
+      "Закупка": '<path d="M2 3h3l3 12h11l3-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>'
+    };
+    const icon = document.createElement("span");
+    icon.className = "calc-tile-icon";
+    icon.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[title]+'</svg>';
+    if(title === "Закупка") {
+      b.classList.add("calc-purchase-tile");
+      strong.textContent = "Закупка материалов";
+      const copy = document.createElement("span"); copy.append(strong,small);
+      b.append(icon,copy);
+    } else {
+      b.append(icon,strong);
+      b.setAttribute("aria-label", title+": "+desc);
+    }
+    b.onclick = () => open(panel); menu.append(b);
   }
   function transfer(name,qty,unit,price) {
     if (!(qty > 0) || !Number.isFinite(qty)) return;
