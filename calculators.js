@@ -58,7 +58,7 @@
     if (!(qty > 0) || !Number.isFinite(qty)) return;
     $("purchaseMode").value = "single"; $("purchaseMode").onchange();
     $("purchaseName").value = name; $("purchaseUnit").value = unit;
-    $("purchaseQty").value = String(qty); $("purchasePrice").value = String(price || 0);
+    $("purchaseQty").value = String(Number(qty.toFixed(3))); $("purchasePrice").value = String(price || 0);
     $("purchaseQty").dispatchEvent(new Event("input",{bubbles:true}));
     open(purchase);
   }

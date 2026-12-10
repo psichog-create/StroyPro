@@ -1102,10 +1102,40 @@
     // ОБНОВЛЕНИЕ СПИСКА ПРИ ОТКРЫТИИ
     // ==================================
 
+    const createTarget = document.createElement("button");
+    createTarget.type = "button";
+    createTarget.className = "secondary";
+    createTarget.textContent = "＋ Создать смету";
+    $("purchaseTargetInfo").after(createTarget);
+    let returnToPurchase = false;
+    createTarget.hidden = estimates.length > 0;
+    createTarget.onclick = async () => {
+        await newEstimate();
+        returnToPurchase = !$("editor").hidden && !currentId;
+    };
+    const previousSaveEstimate = saveEstimate;
+    saveEstimate = function () {
+        const before = estimates;
+        const result = previousSaveEstimate.apply(this, arguments);
+        if (returnToPurchase && estimates !== before && !dirty && currentId) {
+            returnToPurchase = false;
+            showScreen("calc");
+            $("purchaseEstimate").value = String(currentId);
+            renderSections();
+            if ($("purchaseSection").options.length === 2) {
+                $("purchaseSection").selectedIndex = 1;
+                calculatePurchase();
+            }
+        }
+        return result;
+    };
+
     const previousShowScreen = showScreen;
 
     showScreen = function (id) {
         previousShowScreen(id);
+        if (id !== "editor" && id !== "history") returnToPurchase = false;
+        createTarget.hidden = estimates.length > 0;
 
         if (
             id === "calc" &&
