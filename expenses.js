@@ -883,8 +883,7 @@
 
   nav.insertBefore(navButton, nav.querySelector('[data-tab="calc"]'));
 
-  totalsUI.appendChild(
-    button(
+  const editorFinanceButton = button(
       "Финансы объекта",
       () => {
         if (!currentId || dirty) {
@@ -898,9 +897,18 @@
 
         showScreen("finance");
       },
-      "secondary",
-    ),
+      "secondary"
   );
+  const editorPdfButton = $("editor").querySelector('button[onclick="printClient()"]');
+  if (editorPdfButton) {
+    const actions = document.createElement("div");
+    actions.className = "editor-bottom-actions";
+    editorPdfButton.before(actions);
+    actions.append(editorPdfButton, editorFinanceButton);
+  } else {
+    totalsUI.append(editorFinanceButton);
+  }
+
 
   // ==================================
   // ФОРМЫ ПОСТУПЛЕНИЙ И РАСХОДОВ
