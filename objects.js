@@ -28,7 +28,7 @@
     function button(label, action, cls="secondary"){
         const b=document.createElement("button"); b.type="button"; b.className=cls; b.textContent=label; b.onclick=action; return b;
     }
-    function heading(text){const bar=document.createElement("div");bar.className="calc-toolbar";const b=button("",()=>back(),"calc-back");b.setAttribute("aria-label","Назад");b.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';const h=document.createElement("h2");h.textContent=text;bar.append(b,h);screen.append(bar);}
+    function heading(text){const bar=document.createElement("div");bar.className="sp-object-toolbar";bar.style.cssText="display:flex;align-items:center;gap:8px;margin:0 0 12px";const b=button("",()=>back(),"sp-object-back");b.setAttribute("aria-label","Назад");b.style.cssText="display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;margin:0;background:transparent;border:0;color:#ff8800;box-shadow:none";b.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';const h=document.createElement("h2");h.textContent=text;h.style.margin="0";bar.append(b,h);screen.append(bar);}
     function line(parent,label,value){
         const row=document.createElement("div");row.className="result";
         const a=document.createElement("span"),b=document.createElement("strong");
