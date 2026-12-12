@@ -801,6 +801,9 @@ function spPDFButtons(container,html,printAction){
         try{
             const doc=frame.contentDocument;doc.open();doc.write(html);doc.close();
             doc.querySelectorAll("button").forEach(el=>el.remove());
+            const compact=doc.createElement("style");
+            compact.textContent="html{width:680px!important} body{width:680px!important;max-width:none!important;margin:0!important;padding:0!important;font-size:10px!important;line-height:1.25!important} h1{font-size:18px!important} h2{font-size:14px!important} h3{font-size:12px!important} table{margin:8px 0!important} th,td{font-size:10px!important;padding:4px 5px!important} .result,.total{font-size:12px!important} p{margin:5px 0!important}";
+            doc.head.append(compact);
             await new Promise((resolve,reject)=>{
                 const script=doc.createElement("script");
                 script.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
@@ -808,7 +811,7 @@ function spPDFButtons(container,html,printAction){
                 doc.head.append(script);
             });
             await Promise.all([...doc.images].map(img=>img.decode?.().catch(()=>{})||Promise.resolve()));
-            const blob=await frame.contentWindow.html2pdf().set({margin:10,filename:"Смета СтройПро.pdf",image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:["tr"]}}).from(doc.body).outputPdf("blob");
+            const blob=await frame.contentWindow.html2pdf().set({margin:15,filename:"Смета СтройПро.pdf",image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:["tr"]}}).from(doc.body).outputPdf("blob");
             const url=URL.createObjectURL(blob);
             const link=container.ownerDocument.createElement("a");link.href=url;link.download="Смета СтройПро.pdf";link.textContent="Скачать готовый PDF";link.style.cssText="display:block;padding:12px;color:#b65b00;text-decoration:underline";save.after(link);
             link.onclick=()=>setTimeout(()=>{URL.revokeObjectURL(url);link.remove();},120000);
