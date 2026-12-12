@@ -761,7 +761,7 @@ function spPreviewPDF(html) {
     if (!mobile) {
         const page=window.open("","_blank");
         if(!page){window.spAlert("Разрешите всплывающие окна.");return;}
-        page.document.write(html);page.document.close();page.focus();return;
+        page.document.write(html);page.document.close();spPDFButtons(page.document.body,html,()=>page.print());page.focus();return;
     }
     const overlay=document.createElement("div");
     overlay.style.cssText="position:fixed;inset:0;z-index:10000;background:white;color:#222;overflow:auto;touch-action:pan-y;padding:12px";
@@ -772,19 +772,48 @@ function spPreviewPDF(html) {
     const root=overlay.attachShadow({mode:"open"});
     style.textContent=rules+"\n:host{font-family:Arial,sans-serif} .sp-pdf-tools{position:sticky;top:0;background:white;padding:8px;display:flex;gap:8px;z-index:2} .sp-pdf-tools button{padding:12px;color:#222;background:#eee;border:1px solid #ccc;border-radius:8px}";
     const content=document.createElement("div");content.innerHTML=parsed.body.innerHTML;
-    const print=content.querySelector('button[onclick="window.print()"]');
-    if(print){print.removeAttribute("onclick");
-    print.onclick=()=>{
-        const page=window.open("","_blank");
-        if(!page){window.spAlert("Откройте приложение в Safari и разрешите новые окна.");return;}
-        page.document.write(html);page.document.close();page.focus();
-        page.setTimeout(()=>page.print(),400);
-    };
-    }
+    spPDFButtons(content,html,()=>{
+        const frame=document.createElement("iframe");
+        frame.style.cssText="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none";
+        document.body.append(frame);
+        const doc=frame.contentDocument;doc.open();doc.write(html);doc.close();
+        frame.contentWindow.focus();frame.contentWindow.print();
+        setTimeout(()=>frame.remove(),60000);
+    });
     root.append(style,content);document.body.append(overlay);
     let start=null;
     overlay.addEventListener("touchstart",e=>{if(e.touches.length===1)start={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
     overlay.addEventListener("touchmove",e=>{if(!start)return;const t=e.touches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;if(dx>15&&dx>Math.abs(dy)*1.5){if(e.cancelable)e.preventDefault();overlay.style.transform="translateX("+Math.min(dx,innerWidth)+"px)";}},{passive:false});
     overlay.addEventListener("touchend",e=>{if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;if(dx>65&&dx>Math.abs(dy)*1.5){overlay.style.transition="transform 180ms ease-out";overlay.style.transform="translateX(100%)";setTimeout(()=>overlay.remove(),190);}else overlay.style.transform="";},{passive:true});
     overlay.addEventListener("touchcancel",()=>{start=null;overlay.style.transform="";});
+}
+
+function spPDFButtons(container,html,printAction){
+    const print=container.querySelector('button[onclick="window.print()"]');
+    if(!print)return;
+    print.removeAttribute("onclick");print.textContent="Печать";print.onclick=printAction;
+    const save=print.cloneNode(false);save.textContent="Сохранить PDF";print.before(save);
+    save.onclick=async()=>{
+        save.disabled=true;save.textContent="Формирование PDF…";
+        const frame=document.createElement("iframe");
+        frame.style.cssText="position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0";
+        document.body.append(frame);
+        try{
+            const doc=frame.contentDocument;doc.open();doc.write(html);doc.close();
+            doc.querySelectorAll("button").forEach(el=>el.remove());
+            await new Promise((resolve,reject)=>{
+                const script=doc.createElement("script");
+                script.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+                script.onload=resolve;script.onerror=()=>reject(Error("Не удалось загрузить модуль PDF"));
+                doc.head.append(script);
+            });
+            await Promise.all([...doc.images].map(img=>img.decode?.().catch(()=>{})||Promise.resolve()));
+            const blob=await frame.contentWindow.html2pdf().set({margin:10,filename:"Смета СтройПро.pdf",image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:["tr"]}}).from(doc.body).outputPdf("blob");
+            const url=URL.createObjectURL(blob);
+            const link=container.ownerDocument.createElement("a");link.href=url;link.download="Смета СтройПро.pdf";link.textContent="Скачать готовый PDF";link.style.cssText="display:block;padding:12px;color:#b65b00;text-decoration:underline";save.after(link);
+            link.onclick=()=>setTimeout(()=>{URL.revokeObjectURL(url);link.remove();},120000);
+            link.click();
+        }catch(error){window.spAlert("Не удалось сформировать PDF. Проверьте подключение к интернету и попробуйте снова.");}
+        finally{frame.remove();save.disabled=false;save.textContent="Сохранить PDF";}
+    };
 }
