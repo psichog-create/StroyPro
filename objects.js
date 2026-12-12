@@ -31,6 +31,7 @@
     function heading(text){const h=document.createElement("h2");h.textContent=text;screen.append(h);}
     const style=document.createElement("style");
     style.textContent="#spObjects .sp-object-card{display:block;width:100%;text-align:left;background:#242424;color:#fff;border:1px solid #393939;border-radius:12px;padding:12px;margin:0 0 8px;min-height:44px;font-weight:normal} #spObjects .sp-object-top,#spObjects .sp-object-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px} #spObjects .sp-object-top strong{overflow-wrap:anywhere;min-width:0} #spObjects .sp-object-meta{display:block;color:#aaa;font-size:12px;margin:5px 0} #spObjects .sp-object-amount{color:#ff8800;white-space:nowrap} #spObjects .sp-object-chevron{color:#ff8800} #spObjects .sp-object-summary{padding:12px;margin-bottom:8px} #spObjects .sp-object-summary .result{padding:8px 0} #spObjects .sp-object-summary .result:last-child{border-bottom:0} #spObjects .sp-object-summary .result:nth-child(2) strong{color:#ff8800} #spObjects > button:not(.sp-object-card){min-height:44px;margin:0 0 12px}";
+    style.textContent+=" #spObjects .sp-object-card[hidden]{display:none!important} #spObjects .sp-estimate-wrap{position:relative;margin-bottom:8px} #spObjects .sp-estimate-wrap .sp-object-card{padding-right:100px;margin:0} #spObjects .sp-estimate-actions{position:absolute;right:4px;top:4px;display:flex;gap:0} #spObjects .sp-estimate-icon{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;margin:0;background:transparent;color:#aaa;border:0} #spObjects .sp-estimate-icon:last-child{color:#d88b8b}";
     document.head.append(style);
     function compactCard(title,meta,foot,amount,action){
         const card=button("",action,"sp-object-card");
@@ -75,12 +76,16 @@
         screen.replaceChildren();
         heading("Объекты");
         screen.append(button("＋ Новый объект",()=>create(),""));
+        const search=document.createElement("input");search.placeholder="Поиск объекта или заказчика";search.setAttribute("aria-label",search.placeholder);screen.append(search);
+        const results=document.createElement("div");screen.append(results);
         const all=groups();
         if(!all.size){const p=document.createElement("p");p.textContent="Создайте первую смету объекта.";screen.append(p);}
         for(const [k,items] of all){
             const [name,client]=JSON.parse(k);
-            screen.append(compactCard(name||"Без названия",client||"Заказчик не указан","Смет: "+items.length,money(items.reduce((sum,item)=>sum+totalOf(item),0)),()=>detail(k)));
+            const card=compactCard(name||"Без названия",client||"Заказчик не указан","Смет: "+items.length,money(items.reduce((sum,item)=>sum+totalOf(item),0)),()=>detail(k));
+            card.dataset.search=(name+" "+client).toLowerCase();results.append(card);
         }
+        search.oninput=()=>{for(const card of results.children)card.hidden=!card.dataset.search.includes(search.value.trim().toLowerCase());};
     }
     function detail(k){
         window.spObjectRoute=k;
@@ -96,11 +101,19 @@
         line(box,"Количество смет",String(items.length));
         screen.append(box,button("＋ Добавить смету",()=>create(name,client),""));
         for(const [i,item] of items.entries()){
-            screen.append(compactCard(item.estimateName||"Смета "+(items.length-i),item.date||"",item.status||"Новый",money(totalOf(item)),()=>openEstimate(item.id)));
+            const wrap=document.createElement("div");wrap.className="sp-estimate-wrap";
+            wrap.append(compactCard(item.estimateName||"Смета "+(items.length-i),item.date||"",item.status||"Новый",money(totalOf(item)),()=>openEstimate(item.id)));
+            const actions=document.createElement("div");actions.className="sp-estimate-actions";
+            for(const [label,svg,action] of [["Копировать",'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',()=>duplicateEstimate(item.id)],["Удалить",'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v6M14 10v6"/>',async()=>{await deleteEstimate(item.id);if(!screen.hidden){if(groups().has(k))detail(k);else{list();window.spRecordRoute?.();}}updateHome();}]]){
+                const b=button("",action,"sp-estimate-icon");b.title=label;b.setAttribute("aria-label",label);b.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+svg+'</svg>';actions.append(b);
+            }
+            wrap.append(actions);screen.append(wrap);
         }
     }
     window.spRestoreObjects=k=>{if(k===null||k===undefined)list();else detail(k);};
-    panel.onclick=()=>{list();showScreen("spObjects");};
+    const baseShow=showScreen;
+    showScreen=function(id,...args){if(id==="history"){list();id="spObjects";}return baseShow.call(this,id,...args);};
+    panel.onclick=()=>showScreen("history");
     panel.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();panel.click();}};
     const oldHome=updateHome;
     updateHome=function(){oldHome();objectCount.textContent=String(groups().size);note.textContent="Смет: "+estimates.length+" · Открыть ›";};
