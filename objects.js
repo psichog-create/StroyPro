@@ -28,7 +28,7 @@
     function button(label, action, cls="secondary"){
         const b=document.createElement("button"); b.type="button"; b.className=cls; b.textContent=label; b.onclick=action; return b;
     }
-    function heading(text){const bar=document.createElement("div");bar.className="sp-object-toolbar";bar.style.cssText="display:flex;align-items:center;gap:8px;margin:0 0 12px";const b=button("",()=>back(),"sp-object-back");b.setAttribute("aria-label","Назад");b.style.cssText="display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;margin:0;background:transparent;border:0;color:#ff8800;box-shadow:none";b.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';const h=document.createElement("h2");h.textContent=text;h.style.margin="0";bar.append(b,h);screen.append(bar);}
+    function heading(text){const bar=document.createElement("div");bar.className="sp-object-toolbar";bar.style.cssText="display:flex;align-items:center;gap:8px;margin:0 0 12px";const b=button("",()=>history.back(),"sp-object-back");b.setAttribute("aria-label","Назад");b.style.cssText="display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;margin:0;background:transparent;border:0;color:#ff8800;box-shadow:none";b.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';const h=document.createElement("h2");h.textContent=text;h.style.margin="0";bar.append(b,h);screen.append(bar);}
     function line(parent,label,value){
         const row=document.createElement("div");row.className="result";
         const a=document.createElement("span"),b=document.createElement("strong");
@@ -43,19 +43,8 @@
         dirty=Boolean(project);
     }
     let back = () => showScreen("home");
-    let touch = null;
-    screen.addEventListener("touchstart", e => {
-        const t=e.touches[0];
-        touch=e.touches.length===1 && t.clientX<=32 && !e.target.closest("input,select,textarea") ? {x:t.clientX,y:t.clientY} : null;
-    },{passive:true});
-    screen.addEventListener("touchcancel",()=>{touch=null;},{passive:true});
-    screen.addEventListener("touchend",e=>{
-        const start=touch; touch=null;
-        if(!start||screen.hidden)return;
-        const t=e.changedTouches[0], dx=t.clientX-start.x,dy=Math.abs(t.clientY-start.y);
-        if(dx>85 && dx>dy*2)back();
-    },{passive:true});
     function list(){
+        window.spObjectRoute=null;
         back=()=>showScreen("home");
         screen.replaceChildren();
         heading("Объекты");
@@ -75,6 +64,8 @@
         }
     }
     function detail(k){
+        window.spObjectRoute=k;
+        window.spRecordRoute?.();
         back=list;
         const items=groups().get(k)||[];
         const [name,client]=JSON.parse(k);
@@ -93,7 +84,8 @@
             screen.append(card);
         }
     }
-    panel.onclick=()=>{showScreen("spObjects");list();};
+    window.spRestoreObjects=k=>{if(k===null||k===undefined)list();else detail(k);};
+    panel.onclick=()=>{list();showScreen("spObjects");};
     panel.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();panel.click();}};
     const oldHome=updateHome;
     updateHome=function(){oldHome();objectCount.textContent=String(groups().size);note.textContent="Смет: "+estimates.length+" · Открыть ›";};
