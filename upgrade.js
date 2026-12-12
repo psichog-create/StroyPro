@@ -1212,11 +1212,12 @@ printClient = function() {
 
         <body>
 
-            <div class="header">
+            <div class="header" style="display:flex;align-items:flex-start;gap:14px;">
 
-                <h1><img src="${escapeText(new URL('logo-print.png', document.baseURI).href)}" alt="СтройПро" style="display:block;width:190px;height:auto;max-width:100%;"></h1>
+                <h1><img src="${escapeText(new URL('logo-print.png', document.baseURI).href)}" alt="СтройПро" style="display:block;width:110px;height:auto;max-width:100%;"></h1>
 
-                <h2>Смета</h2>
+                <div class="pdf-object-info" style="flex:1;min-width:0;overflow-wrap:anywhere;">
+                <h2 style="margin-top:0">Смета</h2>
 
                 <p>
 
@@ -1242,6 +1243,7 @@ printClient = function() {
 
                 </p>
 
+            </div>
             </div>
 
             ${content}
