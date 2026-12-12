@@ -1,4 +1,4 @@
-const BUILD = "0.5.5.17";
+const BUILD = "0.5.5.18";
 const PREFIX = "stroypro-shell-";
 const CACHE = PREFIX + BUILD;
 const root = new URL("./", self.location.href);
