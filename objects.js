@@ -81,11 +81,11 @@
     $("project").closest(".panel").after(titlePanel);
     titleInput.addEventListener("input",()=>{dirty=true;});
     const oldCollect=collect;
-    collect=function(){const data=oldCollect();data.estimateName=titleInput.value.trim();if(linkedId)data.objectId=linkedId;return data;};
+    collect=function(){const data=oldCollect();data.estimateName=titleInput.value.trim();if(linkedId){data.objectId=linkedId;const p=findObject(linkedId);if(p){data.project=p.name;data.client=p.client;}}return data;};
     const oldLoad=loadEditor;
-    loadEditor=function(data){linkedId=findObject(data.objectId)?.id||passports.find(p=>p.legacy===key(data))?.id||null;titleInput.value=data.estimateName||"";return oldLoad(data);};
+    loadEditor=function(data){linkedId=findObject(data.objectId)?.id||passports.find(p=>p.legacy===key(data))?.id||null;titleInput.value=data.estimateName||"";const p=findObject(linkedId);const result=oldLoad(p?{...data,project:p.name,client:p.client}:data);$("project").readOnly=$("client").readOnly=!!p;return result;};
     const oldClear=clearEditor;
-    clearEditor=function(){linkedId=null;titleInput.value="";return oldClear();};
+    clearEditor=function(){linkedId=null;titleInput.value="";$("project").readOnly=$("client").readOnly=false;return oldClear();};
     function line(parent,label,value){
         const row=document.createElement("div");row.className="result";
         const a=document.createElement("span"),b=document.createElement("strong");
@@ -95,6 +95,7 @@
         if(!(await canLeave()))return;
         clearEditor();
         linkedId=id;
+        $("project").readOnly=$("client").readOnly=!!id;
         $("project").value=project;
         $("client").value=client;
         showScreen("editor");
@@ -123,10 +124,19 @@
             if(values.start&&values.end&&values.end<values.start){inputs.end.setCustomValidity("Окончание не может быть раньше начала");inputs.end.reportValidity();return;}
             const entry={...p,...values,id:id||uid()};
             if(!id)entry.createdAt=new Date().toISOString();
-            if(!id)entry.legacy=JSON.stringify([values.name,values.client]);
-            if(!id&&passports.some(x=>x.legacy===entry.legacy|| (x.name===entry.name&&x.client===entry.client))){window.spAlert("Такой объект уже существует.");return;}
+            entry.legacy=JSON.stringify([values.name,values.client]);
+            if(passports.some(x=>x.id!==id&&(x.legacy===entry.legacy|| (x.name===entry.name&&x.client===entry.client)))){window.spAlert("Такой объект уже существует.");return;}
             const next=id?passports.map(x=>x.id===id?entry:x):[...passports,entry];
+            const previous=passports;
+            const members=new Set(id?(groups().get(id)||[]).map(x=>x.id):[]);
+            const changed=estimates.some(x=>members.has(x.id)&&(x.project!==entry.name||x.client!==entry.client||x.objectId!==entry.id));
+            if(changed&&dirty){window.spAlert("Сначала сохраните или закройте открытую смету.");return;}
             if(!write("stroypro_objects",next))return;
+            if(changed){
+                const updated=estimates.map(x=>members.has(x.id)?{...x,project:entry.name,client:entry.client,objectId:entry.id}:x);
+                if(!write("stroypro_history",updated)){if(!write("stroypro_objects",previous))window.spAlert("Не удалось отменить изменение паспорта. Перезагрузите приложение и проверьте данные.");return;}
+                estimates=updated;
+            }
             passports=next;dialog.close();updateHome();detail(entry.id);
         };
         const formatInput=inputs.phone.oninput;inputs.phone.oninput=()=>{inputs.phone.setCustomValidity("");formatInput();};
@@ -154,7 +164,16 @@
         }
         search.oninput=()=>{for(const card of results.children)card.hidden=!card.dataset.search.includes(search.value.trim().toLowerCase());};
     }
+    async function removeEmpty(id){
+        const p=findObject(id);if(!p||(groups().get(id)||[]).length)return;
+        if(!(await window.spConfirm("Удалить пустой объект «"+p.name+"»?",{title:"Удаление объекта",confirmText:"Удалить",danger:true})))return;
+        if(!findObject(id)||(groups().get(id)||[]).length)return;
+        const next=passports.filter(x=>x.id!==id);
+        if(!write("stroypro_objects",next))return;
+        passports=next;updateHome();list();window.spRecordRoute?.();
+    }
     function detail(k){
+        if(!groups().has(k)){list();return;}
         window.spObjectRoute=k;
         window.spRecordRoute?.();
         back=list;
@@ -172,6 +191,7 @@
         line(box,"Стоимость всех смет",money(items.reduce((sum,item)=>sum+totalOf(item),0)));
         line(box,"Количество смет",String(items.length));
         screen.append(box,button("＋ Добавить смету",()=>create(name,client,p.id),""));
+        if(p.id&&!items.length){const del=button("Удалить пустой объект",()=>removeEmpty(p.id));del.style.color="#d88b8b";screen.append(del);}
         for(const [i,item] of items.entries()){
             const wrap=document.createElement("div");wrap.className="sp-estimate-wrap";
             wrap.append(compactCard(item.estimateName||"Смета "+(items.length-i),item.date||"",item.status||"Новый",money(totalOf(item)),()=>openEstimate(item.id)));
