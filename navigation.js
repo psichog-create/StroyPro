@@ -45,7 +45,7 @@
     }
     window.addEventListener("popstate",event=>restore(event.state));
     const main=document.querySelector("main");
-    main.style.touchAction="pan-y pinch-zoom";
+    main.style.touchAction="pan-y";
     const nav=document.querySelector("body > nav");
     if(nav){nav.style.position="fixed";nav.style.bottom="0";nav.style.left="0";nav.style.right="0";nav.style.zIndex="100";nav.style.isolation="isolate";}
     main.style.isolation="isolate";
@@ -54,9 +54,9 @@
     const reset=()=>{gesture=null;main.style.transform="";main.style.transition="";};
     main.addEventListener("touchstart",e=>{
         reset();
-        if(busy||current.index===0||e.touches.length!==1||document.querySelector("dialog[open]")||e.target.closest("input,textarea,select,button,a,[contenteditable],canvas"))return;
+        if(busy||current.index===0||e.touches.length!==1||document.querySelector("dialog[open]")||e.target.closest("input,textarea,select,[contenteditable],canvas"))return;
         const t=e.touches[0];
-        if(t.clientX<16)return;
+        
         gesture={x:t.clientX,y:t.clientY,active:false};
     },{passive:true});
     main.addEventListener("touchmove",e=>{
@@ -75,9 +75,10 @@
     main.addEventListener("touchend",e=>{
         if(!gesture)return;
         const t=e.changedTouches[0],dx=t.clientX-gesture.x,dy=t.clientY-gesture.y;
-        const go=gesture.active&&dx>75&&dx>Math.abs(dy)*1.5;
+        const go=dx>55&&dx>Math.abs(dy)*1.3;
+        if(go&&e.cancelable)e.preventDefault();
         reset();
         if(go&&!busy&&routes.length>1){internalBack=true;const target=routes[routes.length-2];restore(target).then(()=>{if(current.index===target.index)routes.pop();});}
-    },{passive:true});
+    },{passive:false});
     main.addEventListener("touchcancel",reset,{passive:true});
 })();
