@@ -1433,7 +1433,8 @@ $("exportBackup").onclick = () => {
 
     const data = {
 
-        version: "0.4",
+        version: "0.5.3",
+        objects: window.spExportObjects?.() || [],
 
         application: "StroyPro",
 
@@ -1569,6 +1570,8 @@ $("backupFile").onchange = async event => {
             throw new Error("Неверный формат");
         }
 
+        const objects = data.objects === undefined ? [] : data.objects;
+        if (!Array.isArray(objects) || !objects.every(p=>p && typeof p.id==="string" && typeof p.name==="string" && typeof p.client==="string" && typeof p.legacy==="string") || new Set(objects.map(p=>p.id)).size!==objects.length) throw new Error("Неверные объекты");
         const rates = data.catalogRates || {};
 
         if (
@@ -1589,7 +1592,7 @@ $("backupFile").onchange = async event => {
         }
 
         if (!(await window.spConfirm(
-            "Восстановить данные? Текущие сметы и расценки будут заменены.",
+            "Восстановить данные? Текущие объекты, сметы и расценки будут заменены.",
             { title: "Восстановление данных", confirmText: "Восстановить", danger: true }
         ))) return;
 
@@ -1601,7 +1604,8 @@ $("backupFile").onchange = async event => {
 
             "stroypro_prices",
 
-            "stroypro_catalog_rates"
+            "stroypro_catalog_rates",
+            "stroypro_objects"
         ];
 
         const previous = keys.map(key =>
@@ -1631,6 +1635,7 @@ $("backupFile").onchange = async event => {
 
                 JSON.stringify(rates)
             );
+            localStorage.setItem(keys[3],JSON.stringify(objects));
 
         } catch (error) {
 
