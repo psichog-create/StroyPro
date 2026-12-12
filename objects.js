@@ -29,6 +29,32 @@
         const b=document.createElement("button"); b.type="button"; b.className=cls; b.textContent=label; b.onclick=action; return b;
     }
     function heading(text){const h=document.createElement("h2");h.textContent=text;screen.append(h);}
+    const style=document.createElement("style");
+    style.textContent="#spObjects .sp-object-card{display:block;width:100%;text-align:left;background:#242424;color:#fff;border:1px solid #393939;border-radius:12px;padding:12px;margin:0 0 8px;min-height:44px;font-weight:normal} #spObjects .sp-object-top,#spObjects .sp-object-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px} #spObjects .sp-object-top strong{overflow-wrap:anywhere;min-width:0} #spObjects .sp-object-meta{display:block;color:#aaa;font-size:12px;margin:5px 0} #spObjects .sp-object-amount{color:#ff8800;white-space:nowrap} #spObjects .sp-object-chevron{color:#ff8800} #spObjects .sp-object-summary{padding:12px;margin-bottom:8px} #spObjects .sp-object-summary .result{padding:8px 0} #spObjects .sp-object-summary .result:last-child{border-bottom:0} #spObjects .sp-object-summary .result:nth-child(2) strong{color:#ff8800} #spObjects > button:not(.sp-object-card){min-height:44px;margin:0 0 12px}";
+    document.head.append(style);
+    function compactCard(title,meta,foot,amount,action){
+        const card=button("",action,"sp-object-card");
+        const top=document.createElement("span");top.className="sp-object-top";
+        const name=document.createElement("strong");name.textContent=title;
+        const arrow=document.createElement("span");arrow.className="sp-object-chevron";arrow.textContent="›";arrow.setAttribute("aria-hidden","true");top.append(name,arrow);
+        const middle=document.createElement("span");middle.className="sp-object-meta";middle.textContent=meta;
+        const bottom=document.createElement("span");bottom.className="sp-object-bottom";
+        const caption=document.createElement("small");caption.textContent=foot;
+        const value=document.createElement("strong");value.className="sp-object-amount";value.textContent=amount;bottom.append(caption,value);
+        card.append(top,middle,bottom);return card;
+    }
+    const titleInput=document.createElement("input");
+    titleInput.id="spEstimateName";titleInput.placeholder="Например, черновые работы";
+    const titleLabel=document.createElement("label");titleLabel.htmlFor=titleInput.id;titleLabel.textContent="Название сметы";
+    const titlePanel=document.createElement("div");titlePanel.className="panel";titlePanel.append(titleLabel,titleInput);
+    $("project").closest(".panel").after(titlePanel);
+    titleInput.addEventListener("input",()=>{dirty=true;});
+    const oldCollect=collect;
+    collect=function(){const data=oldCollect();data.estimateName=titleInput.value.trim();return data;};
+    const oldLoad=loadEditor;
+    loadEditor=function(data){titleInput.value=data.estimateName||"";return oldLoad(data);};
+    const oldClear=clearEditor;
+    clearEditor=function(){titleInput.value="";return oldClear();};
     function line(parent,label,value){
         const row=document.createElement("div");row.className="result";
         const a=document.createElement("span"),b=document.createElement("strong");
@@ -52,15 +78,8 @@
         const all=groups();
         if(!all.size){const p=document.createElement("p");p.textContent="Создайте первую смету объекта.";screen.append(p);}
         for(const [k,items] of all){
-            const box=document.createElement("div");box.className="panel";
             const [name,client]=JSON.parse(k);
-            const h=document.createElement("h3");h.textContent=name||"Без названия";
-            box.append(h);
-            line(box,"Заказчик",client||"—");
-            line(box,"Смет",String(items.length));
-            line(box,"Стоимость",money(items.reduce((sum,item)=>sum+totalOf(item),0)));
-            box.append(button("Открыть объект",()=>detail(k)));
-            screen.append(box);
+            screen.append(compactCard(name||"Без названия",client||"Заказчик не указан","Смет: "+items.length,money(items.reduce((sum,item)=>sum+totalOf(item),0)),()=>detail(k)));
         }
     }
     function detail(k){
@@ -71,17 +90,13 @@
         const [name,client]=JSON.parse(k);
         screen.replaceChildren();
         heading(name||"Без названия");
-        const box=document.createElement("div");box.className="panel";
+        const box=document.createElement("div");box.className="panel sp-object-summary";
         line(box,"Заказчик",client||"—");
         line(box,"Стоимость всех смет",money(items.reduce((sum,item)=>sum+totalOf(item),0)));
         line(box,"Количество смет",String(items.length));
         screen.append(box,button("＋ Добавить смету",()=>create(name,client),""));
-        for(const item of items){
-            const card=document.createElement("div");card.className="panel";
-            line(card,item.date||"Смета",money(totalOf(item)));
-            line(card,"Статус",item.status||"Новый");
-            card.append(button("Открыть смету",()=>openEstimate(item.id)));
-            screen.append(card);
+        for(const [i,item] of items.entries()){
+            screen.append(compactCard(item.estimateName||"Смета "+(items.length-i),item.date||"",item.status||"Новый",money(totalOf(item)),()=>openEstimate(item.id)));
         }
     }
     window.spRestoreObjects=k=>{if(k===null||k===undefined)list();else detail(k);};
