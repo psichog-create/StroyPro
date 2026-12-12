@@ -747,6 +747,7 @@ function printClient() {
     `);
 
     page.document.close();
+    if (frame) {
     const back = page.document.createElement("button");
     back.type = "button";
     back.textContent = "← Вернуться к смете";
@@ -758,6 +759,7 @@ function printClient() {
     page.document.head.append(printStyle);
     page.document.body.prepend(back);
     if (frame) { const viewport = page.document.createElement("meta"); viewport.name = "viewport"; viewport.content = "width=device-width, initial-scale=1"; page.document.head.append(viewport); }
+    }
     page.focus();
 }
 
