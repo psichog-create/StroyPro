@@ -655,14 +655,7 @@ function printClient() {
         </tr>
     `).join("");
 
-    const page = window.open("", "_blank");
-
-    if (!page) {
-        window.spAlert("Разрешите всплывающие окна.");
-        return;
-    }
-
-    page.document.write(`
+    const html = `
         <!DOCTYPE html>
         <html lang="ru">
         <head>
@@ -737,10 +730,9 @@ function printClient() {
             </button>
         </body>
         </html>
-    `);
+    `;
+    spPreviewPDF(html);
 
-    page.document.close();
-    page.focus();
 }
 
 $("editor").addEventListener("input", () => {
@@ -763,3 +755,37 @@ window.addEventListener("beforeunload", event => {
 clearEditor();
 renderPrices();
 showScreen("home");
+
+function spPreviewPDF(html) {
+    const mobile = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+    if (!mobile) {
+        const page=window.open("","_blank");
+        if(!page){window.spAlert("Разрешите всплывающие окна.");return;}
+        page.document.write(html);page.document.close();page.focus();return;
+    }
+    const overlay=document.createElement("div");
+    overlay.style.cssText="position:fixed;inset:0;z-index:10000;background:white;color:#222;overflow:auto;touch-action:pan-y;padding:12px";
+    const parsed=new DOMParser().parseFromString(html,"text/html");
+    const style=document.createElement("style");
+    const rules=[...parsed.querySelectorAll("style")].map(x=>x.textContent).join("\n");
+    // Scope preview styling inside a shadow root, keeping the estimate untouched.
+    const root=overlay.attachShadow({mode:"open"});
+    style.textContent=rules+"\n:host{font-family:Arial,sans-serif} .sp-pdf-tools{position:sticky;top:0;background:white;padding:8px;display:flex;gap:8px;z-index:2} .sp-pdf-tools button{padding:12px;color:#222;background:#eee;border:1px solid #ccc;border-radius:8px}";
+    const tools=document.createElement("div");tools.className="sp-pdf-tools";
+    const back=document.createElement("button");back.textContent="← К смете";back.onclick=()=>overlay.remove();
+    const print=document.createElement("button");print.textContent="Печать / Сохранить PDF";
+    print.onclick=()=>{
+        const page=window.open("","_blank");
+        if(!page){window.spAlert("Откройте приложение в Safari и разрешите новые окна.");return;}
+        page.document.write(html);page.document.close();page.focus();
+        page.setTimeout(()=>page.print(),400);
+    };
+    tools.append(back,print);
+    const content=document.createElement("div");content.innerHTML=parsed.body.innerHTML;content.querySelectorAll("button").forEach(x=>x.remove());
+    root.append(style,tools,content);document.body.append(overlay);
+    let start=null;
+    overlay.addEventListener("touchstart",e=>{if(e.touches.length===1)start={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
+    overlay.addEventListener("touchmove",e=>{if(!start)return;const t=e.touches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;if(dx>15&&dx>Math.abs(dy)*1.5){if(e.cancelable)e.preventDefault();overlay.style.transform="translateX("+Math.min(dx,innerWidth)+"px)";}},{passive:false});
+    overlay.addEventListener("touchend",e=>{if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;if(dx>65&&dx>Math.abs(dy)*1.5){overlay.style.transition="transform 180ms ease-out";overlay.style.transform="translateX(100%)";setTimeout(()=>overlay.remove(),190);}else overlay.style.transform="";},{passive:true});
+    overlay.addEventListener("touchcancel",()=>{start=null;overlay.style.transform="";});
+}
