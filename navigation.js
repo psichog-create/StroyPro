@@ -15,7 +15,7 @@
         if(next.screen===current.screen&&next.object===current.object&&next.objectFinance===current.objectFinance&&next.estimate===current.estimate)return;
         current={...next,session,index:++index};
         if(lastView)snapshots.set(routes[routes.length-1].index,lastView);
-        routes.push(current);history.replaceState(current,"");
+        routes.push(current);history.pushState(current,"");
         lastView=capture();
     }
     window.spRecordRoute=record;
@@ -47,7 +47,16 @@
             lastView=capture();
         }finally{restoring=false;busy=false;}
     }
-    window.addEventListener("popstate",event=>restore(event.state));
+    window.addEventListener("popstate",async event=>{
+        const target=event.state;
+        if(!target||target.session!==session)return;
+        const previous=current;
+        await restore(target);
+        if(current.index===target.index){
+            const i=routes.findIndex(r=>r.index===target.index);
+            if(i>=0)routes.splice(i+1);else routes.push(current);
+        }else history.pushState(previous,"");
+    });
     const main=document.querySelector("main"), header=document.querySelector("body > header"), nav=document.querySelector("body > nav");
     const page=document.createElement("div");page.id="spSwipePage";header.before(page);page.append(header,main);
     page.style.touchAction="pan-y";page.style.background=getComputedStyle(document.body).backgroundColor;
@@ -102,8 +111,7 @@
             await new Promise(resolve=>setTimeout(resolve,190));
         }
         cleanup();
-        await restore(target);
-        if(current.index===target.index)routes.pop();
+        history.back();
     },{passive:false});
     page.addEventListener("touchcancel",cleanup,{passive:true});
 })();
