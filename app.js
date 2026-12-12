@@ -771,18 +771,17 @@ function spPreviewPDF(html) {
     // Scope preview styling inside a shadow root, keeping the estimate untouched.
     const root=overlay.attachShadow({mode:"open"});
     style.textContent=rules+"\n:host{font-family:Arial,sans-serif} .sp-pdf-tools{position:sticky;top:0;background:white;padding:8px;display:flex;gap:8px;z-index:2} .sp-pdf-tools button{padding:12px;color:#222;background:#eee;border:1px solid #ccc;border-radius:8px}";
-    const tools=document.createElement("div");tools.className="sp-pdf-tools";
-    const back=document.createElement("button");back.textContent="← К смете";back.onclick=()=>overlay.remove();
-    const print=document.createElement("button");print.textContent="Печать / Сохранить PDF";
+    const content=document.createElement("div");content.innerHTML=parsed.body.innerHTML;
+    const print=content.querySelector('button[onclick="window.print()"]');
+    if(print){print.removeAttribute("onclick");
     print.onclick=()=>{
         const page=window.open("","_blank");
         if(!page){window.spAlert("Откройте приложение в Safari и разрешите новые окна.");return;}
         page.document.write(html);page.document.close();page.focus();
         page.setTimeout(()=>page.print(),400);
     };
-    tools.append(back,print);
-    const content=document.createElement("div");content.innerHTML=parsed.body.innerHTML;content.querySelectorAll("button").forEach(x=>x.remove());
-    root.append(style,tools,content);document.body.append(overlay);
+    }
+    root.append(style,content);document.body.append(overlay);
     let start=null;
     overlay.addEventListener("touchstart",e=>{if(e.touches.length===1)start={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
     overlay.addEventListener("touchmove",e=>{if(!start)return;const t=e.touches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;if(dx>15&&dx>Math.abs(dy)*1.5){if(e.cancelable)e.preventDefault();overlay.style.transform="translateX("+Math.min(dx,innerWidth)+"px)";}},{passive:false});
