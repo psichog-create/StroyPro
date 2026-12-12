@@ -145,6 +145,7 @@
     }
     let back = () => showScreen("home");
     function list(){
+        window.spObjectFinance=false;
         window.spObjectRoute=null;
         back=()=>showScreen("home");
         screen.replaceChildren();
@@ -172,7 +173,31 @@
         if(!write("stroypro_objects",next))return;
         passports=next;updateHome();list();window.spRecordRoute?.();
     }
+    function objectFinance(k){
+        const all=groups();
+        if(!all.has(k)){list();return;}
+        const items=all.get(k),p=objectFor(k);
+        window.spObjectRoute=k;
+        window.spObjectFinance=true;
+        window.spRecordRoute?.();
+        screen.replaceChildren();
+        heading("Финансы объекта");
+        const subtitle=document.createElement("p");subtitle.textContent=p.name||"Без названия";screen.append(subtitle);
+        const box=document.createElement("div");box.className="panel sp-object-summary";
+        const totals={revenue:0,income:0,spent:0,debt:0,cost:0,balance:0,profit:0};
+        for(const item of items){
+            const state=window.spObjectFinancialState(item);
+            for(const field of Object.keys(totals))totals[field]+=state[field];
+        }
+        const round=n=>Math.round(n*100)/100;
+        const entries=[["Стоимость всех смет",totals.revenue,"#ff8800"],["Получено от заказчика",totals.income,"#45c780"],["Осталось получить",Math.max(0,round(totals.revenue-totals.income)),"#ff8800"],["Оплачено расходов",totals.spent],["Долг рабочим",totals.debt],["Остаток средств",totals.balance,totals.balance<0?"#d88b8b":null],["Расчётная прибыль",totals.profit,totals.profit<0?"#d88b8b":"#45c780"]];
+        if(round(totals.income-totals.revenue)>0)entries.splice(3,0,["Переплата заказчика",totals.income-totals.revenue]);
+        for(const [label,value,color] of entries){line(box,label,money(round(value)));box.lastElementChild.lastElementChild.style.color=color||"#fff";}
+        screen.append(box);
+        const note=document.createElement("p");note.style.cssText="font-size:12px;color:#aaa";note.textContent="По всем сметам объекта: "+items.length+". Прибыль учитывает оплаченные расходы и долг рабочим.";screen.append(note);
+    }
     function detail(k){
+        window.spObjectFinance=false;
         if(!groups().has(k)){list();return;}
         window.spObjectRoute=k;
         window.spRecordRoute?.();
@@ -190,7 +215,7 @@
         line(box,"Окончание работ",p.end?displayDate(p.end):"—");
         line(box,"Стоимость всех смет",money(items.reduce((sum,item)=>sum+totalOf(item),0)));
         line(box,"Количество смет",String(items.length));
-        screen.append(box,button("＋ Добавить смету",()=>create(name,client,p.id),""));
+        screen.append(box,button("Финансы объекта",()=>objectFinance(k)),button("＋ Добавить смету",()=>create(name,client,p.id),""));
         if(p.id&&!items.length){const del=button("Удалить пустой объект",()=>removeEmpty(p.id));del.style.color="#d88b8b";screen.append(del);}
         for(const [i,item] of items.entries()){
             const wrap=document.createElement("div");wrap.className="sp-estimate-wrap";
@@ -202,7 +227,7 @@
             wrap.append(actions);screen.append(wrap);
         }
     }
-    window.spRestoreObjects=k=>{if(k===null||k===undefined)list();else detail(k);};
+    window.spRestoreObjects=(k,finance=false)=>{if(k===null||k===undefined)list();else if(finance)objectFinance(k);else detail(k);};
     const baseShow=showScreen;
     showScreen=function(id,...args){if(id==="history"){list();id="spObjects";}return baseShow.call(this,id,...args);};
     panel.onclick=()=>showScreen("history");
