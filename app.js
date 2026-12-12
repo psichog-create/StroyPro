@@ -655,7 +655,14 @@ function printClient() {
         </tr>
     `).join("");
 
-    const page = window.open("", "_blank");
+    const mobilePDF = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const frame = mobilePDF ? document.createElement("iframe") : null;
+    if (frame) {
+        frame.title = "Просмотр сметы";
+        frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;background:white;z-index:10000";
+        document.body.append(frame);
+    }
+    const page = frame ? frame.contentWindow : window.open("", "_blank");
 
     if (!page) {
         window.spAlert("Разрешите всплывающие окна.");
@@ -740,6 +747,17 @@ function printClient() {
     `);
 
     page.document.close();
+    const back = page.document.createElement("button");
+    back.type = "button";
+    back.textContent = "← Вернуться к смете";
+    back.style.cssText = "display:block;margin:12px auto;padding:12px 20px;";
+    back.onclick = () => { if (frame) frame.remove(); else page.close(); };
+    const printStyle = page.document.createElement("style");
+    printStyle.textContent = "@media print { .sp-pdf-back { display:none !important; } }";
+    back.className = "sp-pdf-back";
+    page.document.head.append(printStyle);
+    page.document.body.prepend(back);
+    if (frame) { const viewport = page.document.createElement("meta"); viewport.name = "viewport"; viewport.content = "width=device-width, initial-scale=1"; page.document.head.append(viewport); }
     page.focus();
 }
 
