@@ -42,7 +42,21 @@
         showScreen("editor");
         dirty=Boolean(project);
     }
+    let back = () => showScreen("home");
+    let touch = null;
+    screen.addEventListener("touchstart", e => {
+        const t=e.touches[0];
+        touch=e.touches.length===1 && t.clientX<=32 && !e.target.closest("input,select,textarea") ? {x:t.clientX,y:t.clientY} : null;
+    },{passive:true});
+    screen.addEventListener("touchcancel",()=>{touch=null;},{passive:true});
+    screen.addEventListener("touchend",e=>{
+        const start=touch; touch=null;
+        if(!start||screen.hidden)return;
+        const t=e.changedTouches[0], dx=t.clientX-start.x,dy=Math.abs(t.clientY-start.y);
+        if(dx>85 && dx>dy*2)back();
+    },{passive:true});
     function list(){
+        back=()=>showScreen("home");
         screen.replaceChildren();
         screen.append(button("‹ Главная",()=>showScreen("home")));
         heading("Объекты");
@@ -62,6 +76,7 @@
         }
     }
     function detail(k){
+        back=list;
         const items=groups().get(k)||[];
         const [name,client]=JSON.parse(k);
         screen.replaceChildren();
