@@ -3,6 +3,7 @@
     const session=Date.now().toString(36);
     let index=0, internalBack=false;
     const routes=[];
+    const mobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
     const snapshots=new Map();
     let lastView=null;
     const visible=()=>[...document.querySelectorAll(".screen")].find(s=>!s.hidden)?.id||"home";
@@ -15,7 +16,7 @@
         if(next.screen===current.screen&&next.object===current.object&&next.objectFinance===current.objectFinance&&next.estimate===current.estimate)return;
         current={...next,session,index:++index};
         if(lastView)snapshots.set(routes[routes.length-1].index,lastView);
-        routes.push(current);history.pushState(current,"");
+        routes.push(current);if(mobile)history.replaceState(current,"");else history.pushState(current,"");
         lastView=capture();
     }
     window.spRecordRoute=record;
@@ -58,12 +59,13 @@
         }else history.pushState(previous,"");
     });
     const main=document.querySelector("main"), header=document.querySelector("body > header"), nav=document.querySelector("body > nav");
-    const page=document.createElement("div");page.id="spSwipePage";header.before(page);page.append(header,main);
+    const page=document.createElement("div");page.id="spSwipePage";if(mobile){header.before(page);page.append(header,main);}
     page.style.touchAction="pan-y";page.style.background=getComputedStyle(document.body).backgroundColor;
-    if(nav){nav.style.position="fixed";nav.style.bottom="0";nav.style.left="0";nav.style.right="0";nav.style.zIndex="100";}
-    document.documentElement.style.overscrollBehaviorX="none";
-    document.body.style.overflowX="clip";
+    if(mobile&&nav){nav.style.position="fixed";nav.style.bottom="0";nav.style.left="0";nav.style.right="0";nav.style.zIndex="100";}
+    if(mobile)document.documentElement.style.overscrollBehaviorX="none";
+    if(mobile)document.body.style.overflowX="clip";
     function capture(){
+        if(!mobile)return null;
         const copy=page.cloneNode(true);
         const originals=page.querySelectorAll("input,textarea,select"), copies=copy.querySelectorAll("input,textarea,select");
         originals.forEach((el,i)=>{copies[i].value=el.value;copies[i].checked=el.checked;});
@@ -111,7 +113,8 @@
             await new Promise(resolve=>setTimeout(resolve,190));
         }
         cleanup();
-        history.back();
+        await restore(target);
+        if(current.index===target.index)routes.pop();
     },{passive:false});
     page.addEventListener("touchcancel",cleanup,{passive:true});
 })();
