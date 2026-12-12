@@ -44,6 +44,7 @@
     }
     function list(){
         screen.replaceChildren();
+        screen.append(button("‹ Главная",()=>showScreen("home")));
         heading("Объекты");
         screen.append(button("＋ Новый объект",()=>create(),""));
         const all=groups();
