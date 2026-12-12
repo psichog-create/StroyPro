@@ -988,16 +988,7 @@ printClient = function() {
         Math.round((advance - total) * 100) / 100
     );
 
-    const page = window.open("", "_blank");
-
-    if (!page) {
-
-        window.spAlert("Разрешите всплывающие окна.");
-
-        return;
-    }
-
-    page.document.write(`
+    const html = `
         <!DOCTYPE html>
 
         <html lang="ru">
@@ -1380,11 +1371,9 @@ printClient = function() {
         </body>
 
         </html>
-    `);
+    `;
+    spPreviewPDF(html);
 
-    page.document.close();
-
-    page.focus();
 };
 
 // ========================================
