@@ -1,9 +1,15 @@
 (() => {
-    const history = $("history");
-    const panel = document.createElement("div");
-    panel.className = "panel";
-    panel.innerHTML = '<h3>Объекты</h3><button type="button" class="secondary" id="spObjectsOpen">Все объекты</button><small id="spObjectsCount"></small>';
-    history.querySelector("h2").after(panel);
+    const panel = $("home").querySelector(".home-stat-card");
+    panel.querySelector(".home-stat-label").textContent = "Всего объектов";
+    const count = $("count");
+    count.hidden = true;
+    const objectCount = document.createElement("h2");
+    objectCount.id = "spObjectsCount";
+    count.after(objectCount);
+    const note = panel.querySelector(".home-stat-note");
+    panel.setAttribute("role","button");
+    panel.tabIndex = 0;
+    panel.style.cursor = "pointer";
     const screen = document.createElement("section");
     screen.id = "spObjects";
     screen.className = "screen";
@@ -73,8 +79,9 @@
             screen.append(card);
         }
     }
-    $("spObjectsOpen").onclick=()=>{showScreen("spObjects");list();};
-    const oldHistory=renderHistory;
-    renderHistory=function(){oldHistory();$("spObjectsCount").textContent="Объектов: "+groups().size;};
-    renderHistory();
+    panel.onclick=()=>{showScreen("spObjects");list();};
+    panel.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();panel.click();}};
+    const oldHome=updateHome;
+    updateHome=function(){oldHome();objectCount.textContent=String(groups().size);note.textContent="Смет: "+estimates.length+" · Открыть ›";};
+    updateHome();
 })();
