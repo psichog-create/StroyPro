@@ -145,7 +145,7 @@
         const all=groups();
         if(!all.size){const p=document.createElement("p");p.textContent="Создайте первый объект.";screen.append(p);}
         for(const [k,items] of [...all].sort((a,b)=>{
-            const stamp=([id,rows])=>findObject(id)?.createdAt||rows.map(x=>isoDate(x.date)).filter(Boolean).sort()[0]||"";
+            const stamp=([id,rows])=>{const p=findObject(id);if(p?.createdAt)return p.createdAt;const t=parseInt(String(id).slice(0,8),36);return Number.isFinite(t)&&t>1500000000000&&t<2100000000000?new Date(t).toISOString():rows.map(x=>isoDate(x.date)).filter(Boolean).sort()[0]||p?.start||"";};
             return stamp(b).localeCompare(stamp(a))||passports.findIndex(p=>p.id===b[0])-passports.findIndex(p=>p.id===a[0]);
         })){
             const {name,client,address,status}=objectFor(k);
