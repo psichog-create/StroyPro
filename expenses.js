@@ -285,6 +285,11 @@
   // СОВМЕСТИМОСТЬ СО СМЕТОЙ
   // ==================================
 
+  window.spObjectFinancialState = data => {
+    const {income,spent,debt,revenue,cost,balance,profit}=financialState(data);
+    return {income,spent,debt,revenue,cost,balance,profit};
+  };
+
   function syncExpenses() {
     const totals = expenseTotals(groups);
 
