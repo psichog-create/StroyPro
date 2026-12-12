@@ -1,9 +1,9 @@
 (() => {
-    const home = $("home");
+    const history = $("history");
     const panel = document.createElement("div");
     panel.className = "panel";
     panel.innerHTML = '<h3>Объекты</h3><button type="button" class="secondary" id="spObjectsOpen">Все объекты</button><small id="spObjectsCount"></small>';
-    home.append(panel);
+    history.querySelector("h2").after(panel);
     const screen = document.createElement("section");
     screen.id = "spObjects";
     screen.className = "screen";
@@ -74,7 +74,7 @@
         }
     }
     $("spObjectsOpen").onclick=()=>{showScreen("spObjects");list();};
-    const oldHome=updateHome;
-    updateHome=function(){oldHome();$("spObjectsCount").textContent="Объектов: "+groups().size;};
-    updateHome();
+    const oldHistory=renderHistory;
+    renderHistory=function(){oldHistory();$("spObjectsCount").textContent="Объектов: "+groups().size;};
+    renderHistory();
 })();
