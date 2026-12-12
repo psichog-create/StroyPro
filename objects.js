@@ -1,0 +1,80 @@
+(() => {
+    const home = $("home");
+    const panel = document.createElement("div");
+    panel.className = "panel";
+    panel.innerHTML = '<h3>Объекты</h3><button type="button" class="secondary" id="spObjectsOpen">Все объекты</button><small id="spObjectsCount"></small>';
+    home.append(panel);
+    const screen = document.createElement("section");
+    screen.id = "spObjects";
+    screen.className = "screen";
+    screen.hidden = true;
+    document.querySelector("main").append(screen);
+    const key = item => JSON.stringify([String(item.project || "").trim(), String(item.client || "").trim()]);
+    function groups(){
+        const map = new Map();
+        for(const item of estimates){
+            const k = key(item);
+            if(!map.has(k)) map.set(k,[]);
+            map.get(k).push(item);
+        }
+        return map;
+    }
+    function button(label, action, cls="secondary"){
+        const b=document.createElement("button"); b.type="button"; b.className=cls; b.textContent=label; b.onclick=action; return b;
+    }
+    function heading(text){const h=document.createElement("h2");h.textContent=text;screen.append(h);}
+    function line(parent,label,value){
+        const row=document.createElement("div");row.className="result";
+        const a=document.createElement("span"),b=document.createElement("strong");
+        a.textContent=label;b.textContent=value;row.append(a,b);parent.append(row);
+    }
+    async function create(project="",client=""){
+        if(!(await canLeave()))return;
+        clearEditor();
+        $("project").value=project;
+        $("client").value=client;
+        showScreen("editor");
+        dirty=Boolean(project);
+    }
+    function list(){
+        screen.replaceChildren();
+        heading("Объекты");
+        screen.append(button("＋ Новый объект",()=>create(),""));
+        const all=groups();
+        if(!all.size){const p=document.createElement("p");p.textContent="Создайте первую смету объекта.";screen.append(p);}
+        for(const [k,items] of all){
+            const box=document.createElement("div");box.className="panel";
+            const [name,client]=JSON.parse(k);
+            const h=document.createElement("h3");h.textContent=name||"Без названия";
+            box.append(h);
+            line(box,"Заказчик",client||"—");
+            line(box,"Смет",String(items.length));
+            line(box,"Стоимость",money(items.reduce((sum,item)=>sum+totalOf(item),0)));
+            box.append(button("Открыть объект",()=>detail(k)));
+            screen.append(box);
+        }
+    }
+    function detail(k){
+        const items=groups().get(k)||[];
+        const [name,client]=JSON.parse(k);
+        screen.replaceChildren();
+        screen.append(button("‹ Все объекты",list));
+        heading(name||"Без названия");
+        const box=document.createElement("div");box.className="panel";
+        line(box,"Заказчик",client||"—");
+        line(box,"Стоимость всех смет",money(items.reduce((sum,item)=>sum+totalOf(item),0)));
+        line(box,"Количество смет",String(items.length));
+        screen.append(box,button("＋ Добавить смету",()=>create(name,client),""));
+        for(const item of items){
+            const card=document.createElement("div");card.className="panel";
+            line(card,item.date||"Смета",money(totalOf(item)));
+            line(card,"Статус",item.status||"Новый");
+            card.append(button("Открыть смету",()=>openEstimate(item.id)));
+            screen.append(card);
+        }
+    }
+    $("spObjectsOpen").onclick=()=>{showScreen("spObjects");list();};
+    const oldHome=updateHome;
+    updateHome=function(){oldHome();$("spObjectsCount").textContent="Объектов: "+groups().size;};
+    updateHome();
+})();
