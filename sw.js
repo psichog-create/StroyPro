@@ -1,8 +1,8 @@
-const BUILD = "0.4.13";
+const BUILD = "0.5.0";
 const PREFIX = "stroypro-shell-";
 const CACHE = PREFIX + BUILD;
 const root = new URL("./", self.location.href);
-const files = ["style.css","app.js","catalog.js","upgrade.js","interface.js","sections.js","expenses.js","payments.js","purchase.js","modal.js","calculators.js","pwa-update.js","offline.js"].map(p=>p+"?v="+BUILD);
+const files = ["style.css","app.js","catalog.js","upgrade.js","interface.js","sections.js","expenses.js","payments.js","purchase.js","modal.js","calculators.js","pwa-update.js","offline.js","objects.js"].map(p=>p+"?v="+BUILD);
 const assets = ["index.html","logo.webp","icon.png",...files];
 self.addEventListener("install", event => {
     event.waitUntil((async()=>{
