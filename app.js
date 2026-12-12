@@ -780,7 +780,10 @@ function spPreviewPDF(html) {
         frame.contentWindow.focus();frame.contentWindow.print();
         setTimeout(()=>frame.remove(),60000);
     });
-    root.append(style,content);document.body.append(overlay);
+    const fit=document.createElement("style");
+    fit.textContent=":host{box-sizing:border-box} .sp-pdf-content{width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;font-size:10px} .sp-pdf-content table{width:100%!important;table-layout:fixed} .sp-pdf-content th,.sp-pdf-content td{min-width:0!important;white-space:normal!important;font-size:9px!important;padding:4px 3px!important;overflow-wrap:anywhere} .sp-pdf-content img{max-width:100%;height:auto} .sp-pdf-content h2{font-size:15px!important} .sp-pdf-content h3{font-size:12px!important} .sp-pdf-content .result{font-size:11px!important;gap:6px} .sp-pdf-content .result strong{white-space:normal!important} .sp-pdf-content button{margin:8px 4px 8px 0}";
+    content.className="sp-pdf-content";
+    root.append(style,fit,content);document.body.append(overlay);
     let start=null;
     overlay.addEventListener("touchstart",e=>{if(e.touches.length===1)start={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
     overlay.addEventListener("touchmove",e=>{if(!start)return;const t=e.touches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;if(dx>15&&dx>Math.abs(dy)*1.5){if(e.cancelable)e.preventDefault();overlay.style.transform="translateX("+Math.min(dx,innerWidth)+"px)";}},{passive:false});
@@ -802,7 +805,7 @@ function spPDFButtons(container,html,printAction){
             const doc=frame.contentDocument;doc.open();doc.write(html);doc.close();
             doc.querySelectorAll("button").forEach(el=>el.remove());
             const compact=doc.createElement("style");
-            compact.textContent="html{width:680px!important} body{width:680px!important;max-width:none!important;margin:0!important;padding:0!important;font-size:10px!important;line-height:1.25!important} h1{font-size:18px!important} h2{font-size:14px!important} h3{font-size:12px!important} table{margin:8px 0!important} th,td{font-size:10px!important;padding:4px 5px!important} .result,.total{font-size:12px!important} p{margin:5px 0!important}";
+            compact.textContent="html{width:680px!important} body{width:680px!important;max-width:none!important;margin:0!important;padding:0!important;font-size:10px!important;line-height:1.2!important} body *{font-size:inherit!important} h1{font-size:18px!important} h2{font-size:14px!important} h3{font-size:12px!important} table{width:100%!important;table-layout:fixed;margin:8px 0!important} th,td{font-size:10px!important;padding:4px 5px!important;white-space:normal!important;overflow-wrap:anywhere} .result,.total{font-size:11px!important} p{margin:5px 0!important} img{max-width:160px!important;height:auto!important}";
             doc.head.append(compact);
             await new Promise((resolve,reject)=>{
                 const script=doc.createElement("script");
@@ -811,7 +814,7 @@ function spPDFButtons(container,html,printAction){
                 doc.head.append(script);
             });
             await Promise.all([...doc.images].map(img=>img.decode?.().catch(()=>{})||Promise.resolve()));
-            const blob=await frame.contentWindow.html2pdf().set({margin:15,filename:"Смета СтройПро.pdf",image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:["tr"]}}).from(doc.body).outputPdf("blob");
+            const blob=await frame.contentWindow.html2pdf().set({margin:15,filename:"Смета СтройПро.pdf",image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true,windowWidth:794},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:["tr"]}}).from(doc.body).outputPdf("blob");
             const url=URL.createObjectURL(blob);
             const link=container.ownerDocument.createElement("a");link.href=url;link.download="Смета СтройПро.pdf";link.textContent="Скачать готовый PDF";link.style.cssText="display:block;padding:12px;color:#b65b00;text-decoration:underline";save.after(link);
             link.onclick=()=>setTimeout(()=>{URL.revokeObjectURL(url);link.remove();},120000);
