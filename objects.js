@@ -78,7 +78,7 @@
         heading("Объекты");
         screen.append(button("＋ Новый объект",()=>create(),""));
         const search=document.createElement("input");search.placeholder="Поиск объекта или заказчика";search.setAttribute("aria-label",search.placeholder);screen.append(search);
-        const results=document.createElement("div");screen.append(results);
+        const results=document.createElement("div");results.style.paddingTop="12px";search.style.setProperty("margin-bottom","0","important");screen.append(results);
         const all=groups();
         if(!all.size){const p=document.createElement("p");p.textContent="Создайте первую смету объекта.";screen.append(p);}
         for(const [k,items] of all){
