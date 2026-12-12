@@ -3,13 +3,13 @@
     const session=Date.now().toString(36);
     let index=0;
     const visible=()=>[...document.querySelectorAll(".screen")].find(s=>!s.hidden)?.id||"home";
-    function route(){const screen=visible();return {screen,object:screen==="spObjects"?window.spObjectRoute??null:null,estimate:screen==="editor"?currentId||null:null};}
+    function route(){const screen=visible();return {screen,object:screen==="spObjects"?window.spObjectRoute??null:null,objectFinance:screen==="spObjects"&&!!window.spObjectFinance,estimate:screen==="editor"?currentId||null:null};}
     let current={...route(),session,index};
     history.replaceState(current,"");
     function record(){
         if(restoring)return;
         const next=route();
-        if(next.screen===current.screen&&next.object===current.object&&next.estimate===current.estimate)return;
+        if(next.screen===current.screen&&next.object===current.object&&next.objectFinance===current.objectFinance&&next.estimate===current.estimate)return;
         current={...next,session,index:++index};
         history.pushState(current,"");
     }
@@ -35,7 +35,7 @@
                 if(item)loadEditor(item);else{clearEditor();await showScreen("editor");}
             }else{
                 await showScreen(target.screen);
-                if(target.screen==="spObjects")window.spRestoreObjects?.(target.object);
+                if(target.screen==="spObjects")window.spRestoreObjects?.(target.object,target.objectFinance);
             }
             current={...route(),session,index:target.index};
             history.replaceState(current,"");
