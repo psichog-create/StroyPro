@@ -18,6 +18,17 @@
     const key = item => JSON.stringify([String(item.project || "").trim(), String(item.client || "").trim()]);
     let passports=read("stroypro_objects",[]);
     if(!Array.isArray(passports)){storageFailures.add("stroypro_objects");passports=[];}
+    const localDate=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
+    const isoDate=v=>{const m=String(v||"").match(/^(\d{2})\.(\d{2})\.(\d{4})$/);return m?m[3]+"-"+m[2]+"-"+m[1]:/^\d{4}-\d{2}-\d{2}$/.test(v||"")?v:"";};
+    const firstDate=items=>items.map(x=>isoDate(x.date)).filter(Boolean).sort()[0]||localDate();
+    const displayDate=v=>isoDate(v).split("-").reverse().join(".");
+    function phoneFormat(v){
+        let n=String(v||"").replace(/\D/g,"");
+        if(n.length===11 && /^[78]/.test(n))n=n.slice(1);
+        else if(String(v).trim().startsWith("+7"))n=n.slice(1);
+        n=n.slice(0,10);
+        return "+7"+(n.length?" ("+n.slice(0,3):"")+(n.length>=3?")":"")+(n.length>3?" "+n.slice(3,6):"")+(n.length>6?"-"+n.slice(6,8):"")+(n.length>8?"-"+n.slice(8):"");
+    }
     const statuses=["Новый","В работе","Приостановлен","Завершён"];
     const findObject=id=>passports.find(p=>p.id===id);
     function sync(){
@@ -48,7 +59,7 @@
     }
     function heading(text){const h=document.createElement("h2");h.textContent=text;screen.append(h);}
     const style=document.createElement("style");
-    style.textContent="#spObjects .sp-object-card{display:block;width:100%;text-align:left;background:#242424;color:#fff;border:1px solid #393939;border-radius:12px;padding:12px;margin:0 0 8px;min-height:44px;font-weight:normal} #spObjects .sp-object-top,#spObjects .sp-object-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px} #spObjects .sp-object-top strong{overflow-wrap:anywhere;min-width:0} #spObjects .sp-object-meta{display:block;color:#aaa;font-size:12px;margin:5px 0} #spObjects .sp-object-amount{color:#ff8800;white-space:nowrap} #spObjects .sp-object-chevron{color:#ff8800} #spObjects .sp-object-summary{padding:12px;margin-bottom:8px} #spObjects .sp-object-summary .result{padding:8px 0} #spObjects .sp-object-summary .result:last-child{border-bottom:0} #spObjects .sp-object-summary .result:nth-child(2) strong{color:#ff8800} #spObjects > button:not(.sp-object-card){min-height:44px;margin:0 0 12px}";
+    style.textContent="#spObjects .sp-object-card{display:block;width:100%;text-align:left;background:#242424;color:#fff;border:1px solid #393939;border-radius:12px;padding:12px;margin:0 0 8px;min-height:44px;font-weight:normal} #spObjects .sp-object-top,#spObjects .sp-object-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px} #spObjects .sp-object-top strong{overflow-wrap:anywhere;min-width:0} #spObjects .sp-object-meta{display:block;color:#aaa;font-size:12px;margin:5px 0} #spObjects .sp-object-amount{color:#ff8800;white-space:nowrap} #spObjects .sp-object-chevron{color:#ff8800} #spObjects .sp-object-summary{padding:12px;margin-bottom:8px} #spObjects .sp-object-summary .result{padding:8px 0} #spObjects .sp-object-summary .result:last-child{border-bottom:0} #spObjects .sp-object-summary .result:nth-child(2) strong{color:inherit} #spObjects > button:not(.sp-object-card){min-height:44px;margin:0 0 12px}";
     style.textContent+=" #spObjects .sp-object-card[hidden]{display:none!important} #spObjects .sp-estimate-wrap .sp-object-chevron{display:none} #spObjects .sp-estimate-wrap{position:relative;margin-bottom:8px} #spObjects .sp-estimate-wrap .sp-object-card{padding-right:54px;margin:0} #spObjects .sp-estimate-actions{position:absolute;right:4px;top:4px;display:flex;gap:0} #spObjects .sp-estimate-icon{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;margin:0;background:transparent;color:#aaa;border:0} #spObjects .sp-estimate-icon:last-child{color:#d88b8b}";
     style.textContent+=" #spObjects .sp-estimate-wrap .sp-object-chevron{display:none} #spObjects > input{display:block;width:100%;box-sizing:border-box;margin:0 0 12px} #spObjects > button:not(.sp-object-card){margin-bottom:12px}";
     style.textContent+=" #spObjects .sp-object-summary .result strong{color:inherit;overflow-wrap:anywhere;text-align:right} #spObjects .sp-object-summary .result:nth-last-child(2) strong{color:#ff8800}";document.head.append(style);
@@ -90,7 +101,7 @@
         dirty=Boolean(project);
     }
     function editPassport(id=null){
-        const p=findObject(id)||{name:"",client:"",address:"",phone:"",start:"",end:"",status:"Новый"};
+        const p=findObject(id)||{name:"",client:"",address:"",phone:"",start:localDate(),end:"",status:"Новый"};
         const dialog=document.createElement("dialog");
         dialog.style.cssText="background:#242424;color:#fff;border:1px solid #444;border-radius:14px;width:min(92vw,460px);max-height:85dvh;overflow:auto;padding:16px;box-sizing:border-box";
         const form=document.createElement("form");
@@ -100,13 +111,14 @@
             const l=document.createElement("label");l.textContent=label;
             const el=document.createElement(type==="select"?"select":"input");
             if(type==="select"){for(const status of statuses)el.add(new Option(status,status));}else el.type=type;
-            el.value=p[k]||"";el.required=k==="name";l.append(el);form.append(l);inputs[k]=el;
+            el.value=k==="phone"?phoneFormat(p.phone):k==="start"?(p.start||firstDate(groups().get(id)||[])):p[k]||"";if(k==="phone"){el.inputMode="tel";el.oninput=()=>{el.value=phoneFormat(el.value);};}el.required=k==="name";l.append(el);form.append(l);inputs[k]=el;
         }
         const save=document.createElement("button");save.type="submit";save.textContent="Сохранить объект";
         form.append(save,button("Отмена",()=>dialog.close()));
         form.onsubmit=e=>{
             e.preventDefault();
             const values=Object.fromEntries(Object.entries(inputs).map(([k,el])=>[k,el.value.trim()]));
+            if(values.phone==="+7")values.phone="";if(values.phone&&values.phone.replace(/\D/g,"").length!==11){inputs.phone.setCustomValidity("Введите 10 цифр номера после +7");inputs.phone.reportValidity();return;}
             if(!values.name){inputs.name.focus();return;}
             if(values.start&&values.end&&values.end<values.start){inputs.end.setCustomValidity("Окончание не может быть раньше начала");inputs.end.reportValidity();return;}
             const entry={...p,...values,id:id||uid()};
@@ -116,6 +128,7 @@
             if(!write("stroypro_objects",next))return;
             passports=next;dialog.close();updateHome();detail(entry.id);
         };
+        const formatInput=inputs.phone.oninput;inputs.phone.oninput=()=>{inputs.phone.setCustomValidity("");formatInput();};
         inputs.end.oninput=inputs.start.oninput=()=>inputs.end.setCustomValidity("");
         dialog.append(form);document.body.append(dialog);dialog.addEventListener("close",()=>dialog.remove(),{once:true});dialog.showModal();
     }
@@ -144,14 +157,14 @@
         const items=groups().get(k)||[];
         const p=objectFor(k),{name,client}=p;
         screen.replaceChildren();
-        const head=document.createElement("div");head.className="sp-object-top";const h=document.createElement("h2");h.textContent=name||"Без названия";head.append(h);if(p.id){const edit=button("✎",()=>editPassport(p.id),"secondary");edit.setAttribute("aria-label","Редактировать объект");edit.style.cssText="width:44px;min-height:44px;margin:0;color:#ff8800";head.append(edit);}screen.append(head);
+        const head=document.createElement("div");head.className="sp-object-top";const h=document.createElement("h2");h.textContent=name||"Без названия";head.append(h);if(p.id){const edit=button("✎",()=>editPassport(p.id),"secondary");edit.setAttribute("aria-label","Редактировать объект");edit.style.cssText="width:44px;height:44px;min-height:44px;margin:0;padding:0;background:transparent;border:0;color:#ff8800";edit.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5 4 4M4 20l4-1 12-12-4-4L4 15z"/></svg>';head.style.marginBottom="12px";head.append(edit);}screen.append(head);
         const box=document.createElement("div");box.className="panel sp-object-summary";
         line(box,"Статус",p.status||"Новый");
         line(box,"Адрес",p.address||"—");
         line(box,"Заказчик",client||"—");
-        line(box,"Телефон",p.phone||"—");
-        line(box,"Начало работ",p.start||"—");
-        line(box,"Окончание работ",p.end||"—");
+        line(box,"Телефон",p.phone?phoneFormat(p.phone):"—");
+        line(box,"Начало работ",displayDate(p.start||firstDate(items)));
+        line(box,"Окончание работ",p.end?displayDate(p.end):"—");
         line(box,"Стоимость всех смет",money(items.reduce((sum,item)=>sum+totalOf(item),0)));
         line(box,"Количество смет",String(items.length));
         screen.append(box,button("＋ Добавить смету",()=>create(name,client,p.id),""));
