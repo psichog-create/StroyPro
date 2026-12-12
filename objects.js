@@ -36,7 +36,7 @@
         for(const item of estimates){
             if(next.some(p=>p.id===item.objectId || p.legacy===key(item)))continue;
             const [name,client]=JSON.parse(key(item));
-            next.push({id:item.objectId||uid(),legacy:key(item),name,client,address:"",phone:"",start:"",end:"",status:"Новый"});
+            next.push({id:item.objectId||uid(),createdAt:firstDate(estimates.filter(x=>key(x)===key(item))),legacy:key(item),name,client,address:"",phone:"",start:"",end:"",status:"Новый"});
         }
         if(next.length!==passports.length && write("stroypro_objects",next))passports=next;
     }
@@ -122,6 +122,7 @@
             if(!values.name){inputs.name.focus();return;}
             if(values.start&&values.end&&values.end<values.start){inputs.end.setCustomValidity("Окончание не может быть раньше начала");inputs.end.reportValidity();return;}
             const entry={...p,...values,id:id||uid()};
+            if(!id)entry.createdAt=new Date().toISOString();
             if(!id)entry.legacy=JSON.stringify([values.name,values.client]);
             if(!id&&passports.some(x=>x.legacy===entry.legacy|| (x.name===entry.name&&x.client===entry.client))){window.spAlert("Такой объект уже существует.");return;}
             const next=id?passports.map(x=>x.id===id?entry:x):[...passports,entry];
@@ -143,7 +144,10 @@
         const results=document.createElement("div");results.style.paddingTop="12px";search.style.setProperty("margin-bottom","0","important");screen.append(results);
         const all=groups();
         if(!all.size){const p=document.createElement("p");p.textContent="Создайте первый объект.";screen.append(p);}
-        for(const [k,items] of all){
+        for(const [k,items] of [...all].sort((a,b)=>{
+            const stamp=([id,rows])=>findObject(id)?.createdAt||rows.map(x=>isoDate(x.date)).filter(Boolean).sort()[0]||"";
+            return stamp(b).localeCompare(stamp(a))||passports.findIndex(p=>p.id===b[0])-passports.findIndex(p=>p.id===a[0]);
+        })){
             const {name,client,address,status}=objectFor(k);
             const card=compactCard(name||"Без названия",client||"Заказчик не указан","Смет: "+items.length,money(items.reduce((sum,item)=>sum+totalOf(item),0)),()=>detail(k));
             card.dataset.search=(name+" "+client+" "+(address||"")).toLowerCase();results.append(card);
