@@ -28,7 +28,7 @@
     function button(label, action, cls="secondary"){
         const b=document.createElement("button"); b.type="button"; b.className=cls; b.textContent=label; b.onclick=action; return b;
     }
-    function heading(text){const h=document.createElement("h2");h.textContent=text;screen.append(h);}
+    function heading(text){const bar=document.createElement("div");bar.className="calc-toolbar";const b=button("",()=>back(),"calc-back");b.setAttribute("aria-label","Назад");b.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';const h=document.createElement("h2");h.textContent=text;bar.append(b,h);screen.append(bar);}
     function line(parent,label,value){
         const row=document.createElement("div");row.className="result";
         const a=document.createElement("span"),b=document.createElement("strong");
@@ -58,7 +58,6 @@
     function list(){
         back=()=>showScreen("home");
         screen.replaceChildren();
-        screen.append(button("‹ Главная",()=>showScreen("home")));
         heading("Объекты");
         screen.append(button("＋ Новый объект",()=>create(),""));
         const all=groups();
@@ -80,7 +79,6 @@
         const items=groups().get(k)||[];
         const [name,client]=JSON.parse(k);
         screen.replaceChildren();
-        screen.append(button("‹ Все объекты",list));
         heading(name||"Без названия");
         const box=document.createElement("div");box.className="panel";
         line(box,"Заказчик",client||"—");
