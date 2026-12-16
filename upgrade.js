@@ -1410,6 +1410,8 @@ backupPanel.innerHTML = `
 
     </button>
 
+    <p id="spBackupStatus" class="upgrade-note"></p>
+    <button id="spUndoBackup" class="secondary" hidden>Отменить последнее восстановление</button>
     <input id="backupFile"
         type="file"
         accept=".json,application/json"
@@ -1418,10 +1420,46 @@ backupPanel.innerHTML = `
 
 $("home").appendChild(backupPanel);
 
+const spBackupKeys = ["stroypro_history","stroypro_prices","stroypro_catalog_rates","stroypro_objects"];
+const spUndoKey = "stroypro_restore_undo";
+function spBackupStatus(){
+    try {
+        const date = localStorage.getItem("stroypro_backup_date");
+        const time = Date.parse(date || "");
+        $("spBackupStatus").textContent = Number.isFinite(time)
+            ? "Последний экспорт: " + new Date(time).toLocaleString("ru-RU") + (Date.now()-time>=604800000 ? ". Пора обновить резервную копию." : "")
+            : "Рекомендуем сохранять резервную копию каждую неделю.";
+        $("spUndoBackup").hidden = !localStorage.getItem(spUndoKey);
+    } catch {}
+}
+spBackupStatus();
+function spApplyRaw(values){
+    spBackupKeys.forEach((key,i)=>values[i]===null ? localStorage.removeItem(key) : localStorage.setItem(key,values[i]));
+}
+$("spUndoBackup").onclick = async () => {
+    try {
+        const snapshot=JSON.parse(localStorage.getItem(spUndoKey));
+        if(!snapshot || !Array.isArray(snapshot.before) || !Array.isArray(snapshot.after) ||
+            ![snapshot.before,snapshot.after].every(a=>a.length===4 && a.every(v=>v===null||typeof v==="string"))) throw Error("snapshot");
+        if(!(await window.spConfirm("Отменить восстановление? Будут возвращены данные, существовавшие до него.",{title:"Отмена восстановления",confirmText:"Отменить восстановление",danger:true}))) return;
+        if(!(await canLeave())) return;
+        const current=spBackupKeys.map(k=>localStorage.getItem(k));
+        if(current.some((v,i)=>v!==snapshot.after[i])){
+            await window.spAlert("После восстановления данные изменились. Отмена заблокирована, чтобы не потерять новые записи.");return;
+        }
+        try {spApplyRaw(snapshot.before);} catch(e){spApplyRaw(current);throw e;}
+        localStorage.removeItem(spUndoKey);
+        dirty=false;location.reload();
+    } catch(e){await window.spAlert("Не удалось отменить восстановление.");}
+};
+
 // Экспорт резервной копии
 
 $("exportBackup").onclick = () => {
 
+    if(spBackupKeys.some(k=>storageFailures.has(k))){
+        window.spAlert("Экспорт заблокирован: часть исходных данных повреждена.");return;
+    }
     const data = {
 
         version: "0.5.3",
@@ -1459,6 +1497,7 @@ $("exportBackup").onclick = () => {
     document.body.appendChild(link);
 
     link.click();
+    try {localStorage.setItem("stroypro_backup_date",new Date().toISOString());spBackupStatus();} catch {}
 
     link.remove();
 
@@ -1561,6 +1600,13 @@ $("backupFile").onchange = async event => {
             throw new Error("Неверный формат");
         }
 
+        if ([data.estimates,data.prices].some(a=>a.some(x=>!x.id)||new Set(a.map(x=>x.id)).size!==a.length)) throw Error("Повторяющиеся идентификаторы");
+        for(const item of data.estimates){
+            for(const key of ["expenseGroups","weeklyReports","payroll","crew","payments","internalExpenses"]){
+                if(key==="internalExpenses") continue;
+                if(item[key]!==undefined && (!Array.isArray(item[key]) || !item[key].every(x=>x && typeof x==="object" && !Array.isArray(x)))) throw Error("Неверные финансовые записи");
+            }
+        }
         const objects = data.objects === undefined ? [] : data.objects;
         if (!Array.isArray(objects) || !objects.every(p=>p && typeof p.id==="string" && typeof p.name==="string" && typeof p.client==="string" && typeof p.legacy==="string") || new Set(objects.map(p=>p.id)).size!==objects.length) throw new Error("Неверные объекты");
         const rates = data.catalogRates || {};
@@ -1604,6 +1650,9 @@ $("backupFile").onchange = async event => {
             localStorage.getItem(key)
         );
 
+        const after=[JSON.stringify(data.estimates),JSON.stringify(data.prices),JSON.stringify(rates),JSON.stringify(objects)];
+        // Save raw originals before any destructive write; abort if quota is insufficient.
+        localStorage.setItem(spUndoKey,JSON.stringify({before:previous,after}));
         try {
 
             localStorage.setItem(
