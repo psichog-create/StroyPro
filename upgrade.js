@@ -1292,7 +1292,7 @@ printClient = function() {
 
                     <span>
 
-                        Скидка ${data.discount || 0}%
+                        Скидка ${fmt(Math.min(100,num(data.discount)))}%
 
                     </span>
 
