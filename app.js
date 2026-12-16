@@ -819,7 +819,7 @@ function spPDFButtons(container,html,printAction){
             doc.head.append(compact);
             await new Promise((resolve,reject)=>{
                 const script=doc.createElement("script");
-                script.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+                script.src=new URL("vendor/html2pdf.bundle.min.js?v=0.5.6.3",location.href).href;
                 script.onload=resolve;script.onerror=()=>reject(Error("Не удалось загрузить модуль PDF"));
                 doc.head.append(script);
             });
@@ -842,7 +842,7 @@ function spPDFButtons(container,html,printAction){
             const link=container.ownerDocument.createElement("a");link.href=url;link.download="Смета СтройПро.pdf";link.textContent="Скачать готовый PDF";link.style.cssText="display:block;padding:12px;color:#b65b00;text-decoration:underline";save.after(link);
             link.onclick=()=>setTimeout(()=>{URL.revokeObjectURL(url);link.remove();},120000);
             link.click();
-        }catch(error){window.spAlert("Не удалось сформировать PDF. Проверьте подключение к интернету и попробуйте снова.");}
+        }catch(error){window.spAlert("Не удалось сформировать PDF. Попробуйте снова после обновления приложения.");}
         finally{frame.remove();save.disabled=false;save.textContent="Сохранить PDF";}
     };
 }
