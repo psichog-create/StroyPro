@@ -819,7 +819,7 @@ function spPDFButtons(container,html,printAction){
             doc.head.append(compact);
             await new Promise((resolve,reject)=>{
                 const script=doc.createElement("script");
-                script.src=new URL("vendor/html2pdf.bundle.min.js?v=0.5.7",location.href).href;
+                script.src=new URL("vendor/html2pdf.bundle.min.js?v=0.5.8",location.href).href;
                 script.onload=resolve;script.onerror=()=>reject(Error("Не удалось загрузить модуль PDF"));
                 doc.head.append(script);
             });
