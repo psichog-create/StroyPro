@@ -109,9 +109,19 @@ if (!Array.isArray(estimates)) {
     }
 }
 
-estimates = estimates.filter(
-    item => item && Array.isArray(item.works)
-);
+// Never overwrite a history containing unreadable or duplicate records.
+const historyIds = new Set();
+const validHistory = estimates.filter(item => {
+    if (!item || typeof item.id !== "string" || !item.id || historyIds.has(item.id) ||
+        !Array.isArray(item.works) || !item.works.every(work => work && typeof work === "object" && !Array.isArray(work))) return false;
+    historyIds.add(item.id);
+    return true;
+});
+if (validHistory.length !== estimates.length) {
+    storageFailures.add("stroypro_history");
+    alert("В истории обнаружены повреждённые или повторяющиеся записи. Показаны доступные сметы. Сохранение заблокировано, исходные данные сохранены. Восстановите проверенную резервную копию.");
+}
+estimates = validHistory;
 
 let prices = read("stroypro_prices", []);
 
