@@ -1601,12 +1601,23 @@ $("backupFile").onchange = async event => {
         }
 
         if ([data.estimates,data.prices].some(a=>a.some(x=>!x.id)||new Set(a.map(x=>x.id)).size!==a.length)) throw Error("Повторяющиеся идентификаторы");
-        for(const item of data.estimates){
-            for(const key of ["expenseGroups","weeklyReports","payroll","crew","payments","internalExpenses"]){
-                if(key==="internalExpenses") continue;
-                if(item[key]!==undefined && (!Array.isArray(item[key]) || !item[key].every(x=>x && typeof x==="object" && !Array.isArray(x)))) throw Error("Неверные финансовые записи");
-            }
-        }
+        // Validate nested financial records before replacing local storage.
+        const record=x=>x!==null && typeof x==="object" && !Array.isArray(x);
+        const numeric=x=>(typeof x==="number" || (typeof x==="string" && x.trim()!=="")) && Number.isFinite(Number(x)) && Number(x)>=0;
+        const optionalText=x=>x===undefined || typeof x==="string";
+        const records=(a,check)=>Array.isArray(a)&&a.every(x=>record(x)&&check(x));
+        const uniqueIds=a=>a.every(x=>typeof x.id==="string"&&x.id.trim()!=="")&&new Set(a.map(x=>x.id)).size===a.length;
+        const optional=(x,check)=>x===undefined||check(x);
+        const validFinance=item=>{
+            if(!optional(item.expenseGroups,a=>records(a,g=>typeof g.name==="string"&&records(g.items,e=>optionalText(e.name)&&optionalText(e.date)&&optionalText(e.comment)&&numeric(e.quantity??1)&&numeric(e.price??e.amount))&&uniqueIds(g.items))&&uniqueIds(a)&&uniqueIds(a.flatMap(g=>g.items))))return false;
+            if(!optional(item.payments,a=>records(a,p=>numeric(p.amount)&&optionalText(p.date)&&optionalText(p.type)&&optionalText(p.comment))&&uniqueIds(a)))return false;
+            if(!optional(item.payroll,a=>records(a,p=>numeric(p.total)&&optionalText(p.date)&&optionalText(p.weekStart)&&optionalText(p.name)&&optional(p.rate,numeric)&&optional(p.dayRates,v=>Array.isArray(v)&&v.length===7&&v.every(numeric))&&optional(p.days,v=>Array.isArray(v)&&v.length===7&&v.every(x=>typeof x==="boolean"||x===0||x===1)))&&uniqueIds(a)))return false;
+            if(!optional(item.crew,a=>records(a,w=>typeof w.name==="string"&&numeric(w.rate)&&optionalText(w.start)&&optionalText(w.end))&&uniqueIds(a)))return false;
+            if(!optional(item.weeklyReports,a=>records(a,w=>optionalText(w.start))))return false;
+            if(!optional(item.internalExpenses,a=>records(a,e=>typeof e.name==="string"&&numeric(e.amount))))return false;
+            return true;
+        };
+        if(!data.estimates.every(validFinance))throw Error("Неверные финансовые записи");
         const objects = data.objects === undefined ? [] : data.objects;
         if (!Array.isArray(objects) || !objects.every(p=>p && typeof p.id==="string" && typeof p.name==="string" && typeof p.client==="string" && typeof p.legacy==="string") || new Set(objects.map(p=>p.id)).size!==objects.length) throw new Error("Неверные объекты");
         const rates = data.catalogRates || {};
