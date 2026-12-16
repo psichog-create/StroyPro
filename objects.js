@@ -185,13 +185,17 @@
         const subtitle=document.createElement("p");subtitle.textContent=p.name||"Без названия";screen.append(subtitle);
         const box=document.createElement("div");box.className="panel sp-object-summary";
         const totals={revenue:0,income:0,spent:0,debt:0,cost:0,balance:0,profit:0};
+        let receivable=0,overpayment=0;
         for(const item of items){
             const state=window.spObjectFinancialState(item);
             for(const field of Object.keys(totals))totals[field]+=state[field];
+            const difference=Math.round((state.revenue-state.income)*100);
+            receivable+=Math.max(0,difference);
+            overpayment+=Math.max(0,-difference);
         }
         const round=n=>Math.round(n*100)/100;
-        const entries=[["Стоимость всех смет",totals.revenue,"#ff8800"],["Получено от заказчика",totals.income,"#45c780"],["Осталось получить",Math.max(0,round(totals.revenue-totals.income)),"#ff8800"],["Оплачено расходов",totals.spent],["Долг рабочим",totals.debt],["Остаток средств",totals.balance,totals.balance<0?"#d88b8b":null],["Расчётная прибыль",totals.profit,totals.profit<0?"#d88b8b":"#45c780"]];
-        if(round(totals.income-totals.revenue)>0)entries.splice(3,0,["Переплата заказчика",totals.income-totals.revenue]);
+        const entries=[["Стоимость всех смет",totals.revenue,"#ff8800"],["Получено от заказчика",totals.income,"#45c780"],["Осталось получить",receivable/100,"#ff8800"],["Оплачено расходов",totals.spent],["Долг рабочим",totals.debt],["Остаток средств",totals.balance,totals.balance<0?"#d88b8b":null],["Расчётная прибыль",totals.profit,totals.profit<0?"#d88b8b":"#45c780"]];
+        if(overpayment>0)entries.splice(3,0,["Переплата заказчика",overpayment/100]);
         for(const [label,value,color] of entries){line(box,label,money(round(value)));box.lastElementChild.lastElementChild.style.color=color||"#fff";}
         screen.append(box);
         const note=document.createElement("p");note.style.cssText="font-size:12px;color:#aaa";note.textContent="По всем сметам объекта: "+items.length+". Прибыль учитывает оплаченные расходы и долг рабочим.";screen.append(note);
