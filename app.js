@@ -66,7 +66,8 @@ function num(value) {
 }
 
 function money(value) {
-    return value.toLocaleString("ru-RU", {
+    const n = Number(value);
+    return (Number.isFinite(n) ? n : 0).toLocaleString("ru-RU", {
         style: "currency",
         currency: "RUB",
         maximumFractionDigits: 2
@@ -74,7 +75,8 @@ function money(value) {
 }
 
 function fmt(value) {
-    return value.toLocaleString("ru-RU", {
+    const n = Number(value);
+    return (Number.isFinite(n) ? n : 0).toLocaleString("ru-RU", {
         maximumFractionDigits: 3
     });
 }
@@ -819,7 +821,7 @@ function spPDFButtons(container,html,printAction){
             doc.head.append(compact);
             await new Promise((resolve,reject)=>{
                 const script=doc.createElement("script");
-                script.src=new URL("vendor/html2pdf.bundle.min.js?v=0.5.8.1",location.href).href;
+                script.src=new URL("vendor/html2pdf.bundle.min.js?v=0.5.8.2",location.href).href;
                 script.onload=resolve;script.onerror=()=>reject(Error("Не удалось загрузить модуль PDF"));
                 doc.head.append(script);
             });
